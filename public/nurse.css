@@ -133,3 +133,9 @@
   .n-filters .ufilters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
   .n-filters .ufilter { flex: 0 0 auto; }
 }
+
+.n-tpl { padding: 10px 0; border-top: 2px dashed var(--line); display: grid; gap: 6px; }
+.n-tpl .btn { justify-self: start; }
+.n-tpl input { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 1.05rem; }
+.n-steps { margin: 6px 0; padding-left: 1.4em; font-weight: 700; }
+.n-steps li { padding: 2px 0; }

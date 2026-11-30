@@ -22,6 +22,7 @@ const state = {
   endCtx: null,
   medCtx: null,
   photos: [],
+  tplDraft: null, // ひな形の編集中の内容（⚙️ の画面）
   uploading: 0,
 };
 
@@ -151,7 +152,10 @@ function bowelRow(r, withAll) {
   if (b.todayStool) head = `<span class="n-ok">${th('nurse.stoolToday')}</span>`;
   else if (b.days === null) head = `<span class="n-muted">${th('nurse.noStoolRecord')}</span>`;
   else head = `<span class="n-days ${b.days >= 3 ? 'hot' : b.days >= 2 ? 'warm' : ''}">${th('nurse.daysNo', { n: b.days })}</span>`;
-  const action = b.action && !b.todayStool ? `<span class="n-action">→ ${esc(b.action.text)}</span>` : '';
+  let action = b.action && !b.todayStool ? `<span class="n-action">→ ${esc(b.action.text)}</span>` : '';
+  // 便秘時の指示がまだない人：日数だけ数えて、指示を入れるようにうながす
+  const noLadder = !b.hasLadder && !b.todayStool && b.days !== null && b.days >= 2;
+  if (noLadder) action = `<span class="n-badge warn">${th('nurse.noLadderWarn')}</span>`;
   const medDone = b.today.filter((x) => x.kind === 'med').map((x) => `<span class="n-ok">✅ ${esc(x.text)}${x.time ? ' ' + esc(x.time) : ''}</span>`).join(' ');
   const todo = r.bowelTodo;
   if (!withAll && !todo && !b.todayMed && !b.todayStool) return '';
@@ -170,6 +174,7 @@ function bowelRow(r, withAll) {
       <div class="n-bbtns">
         <button type="button" class="btn sub" data-stoolpick="${esc(k)}">${th('nurse.stoolBtn')}</button>
         <button type="button" class="btn sub" data-med="${esc(k)}">${th('nurse.medBtn')}</button>
+        ${noLadder && state.view !== 'person' ? `<a class="btn sub" href="#p/${encodeURIComponent(r.unit)}/${encodeURIComponent(r.patientId)}">${th('nurse.setLadderBtn')}</a>` : ''}
       </div>${pick}
     </div></div>`;
 }
@@ -177,7 +182,7 @@ function bowelRow(r, withAll) {
 // ---------- 画面：今日やること ----------
 function todoView() {
   const all = filtered(state.board.residents);
-  const withTasks = all.filter((r) => r.dueCount > 0 || r.bowel.action || r.bowel.todayMed);
+  const withTasks = all.filter((r) => r.dueCount > 0 || r.bowelTodo || r.bowel.action || r.bowel.todayMed);
   const left = withTasks.filter((r) => r.todo > 0);
   const list = state.showDone ? withTasks : left;
   const careLeft = left.reduce((s, r) => s + r.careTodo, 0);
@@ -272,7 +277,7 @@ function personView() {
         <button type="button" class="n-x" data-delbowel="${esc(x.id)}" aria-label="${esc(t('btn.delete'))}" title="${esc(t('btn.delete'))}">✕</button></li>`
     )
     .join('');
-  const ladder = b.ladder.map((s) => `${s.day}: ${s.text}`).join('\n');
+  const ladder = ladderText(b.ladder);
   return `<p><a href="#" class="btn sub" data-back>${th('nurse.back')}</a></p>
     <article class="card n-card">
       ${personHead(r, false)}
@@ -293,9 +298,15 @@ function personView() {
       <h3>${th('nurse.bowelTitle')}</h3>
       ${bowelRow(r, true)}
       ${recent ? `<details class="n-logs"><summary>${th('nurse.bowelHistory')}</summary><ul class="n-blist">${recent}</ul></details>` : ''}
-      <details class="n-logs"><summary>${th(b.ownLadder ? 'nurse.ownLadderOn' : 'nurse.ownLadderOff')}</summary>
-        <p class="n-hint">${th('nurse.ownLadderHint')}</p>
-        <textarea id="own-ladder" rows="5" placeholder="${esc(t('nurse.ladderPh'))}">${b.ownLadder ? esc(ladder) : ''}</textarea>
+      <details class="n-logs n-ladder" ${b.hasLadder ? '' : 'open'}><summary>${th(b.hasLadder ? 'nurse.ladderSet' : 'nurse.ladderNone')}</summary>
+        ${b.hasLadder ? `<ol class="n-steps">${b.ladder.map((st) => `<li>${th('nurse.stepDay', { n: st.day })}　${esc(st.text)}</li>`).join('')}</ol>` : ''}
+        <p class="n-hint">${th('nurse.ladderOwnHint')}</p>
+        ${
+          state.board.templates.length
+            ? `<div class="n-chips"><span class="n-muted">${th('nurse.useTemplate')}</span>${state.board.templates.map((tp, i) => `<button type="button" class="chip" data-tpl="${i}">${esc(tp.name)}</button>`).join('')}</div>`
+            : ''
+        }
+        <textarea id="own-ladder" rows="5" placeholder="${esc(t('nurse.ladderPh'))}">${esc(ladder)}</textarea>
         <div class="form-actions"><button type="button" class="btn" id="own-ladder-save">${th('btn.save')}</button></div>
       </details>
     </article>
@@ -308,13 +319,23 @@ function personView() {
 }
 
 // ---------- 画面：便秘時の指示（施設の決まり） ----------
+const ladderText = (list) => list.map((s) => `${s.day}: ${s.text}`).join('\n');
 function settingsView() {
-  const ladder = state.board.ladder.map((s) => `${s.day}: ${s.text}`).join('\n');
+  if (!state.tplDraft) state.tplDraft = state.board.templates.map((tp) => ({ name: tp.name, ladder: ladderText(tp.ladder) }));
+  const rows = state.tplDraft
+    .map(
+      (tp, i) => `<div class="n-tpl">
+        <label class="f"><span>${th('nurse.tplName')}</span><input data-tplname="${i}" value="${esc(tp.name)}" maxlength="40"></label>
+        <textarea data-tplladder="${i}" rows="5" placeholder="${esc(t('nurse.ladderPh'))}">${esc(tp.ladder)}</textarea>
+        <button type="button" class="btn sub" data-tpldel="${i}">${th('nurse.tplDelete')}</button></div>`
+    )
+    .join('');
   return `<article class="card n-card">
     <h3>${th('nurse.ladderTitle')}</h3>
     <p class="n-hint">${th('nurse.ladderHint')}</p>
-    <textarea id="ladder" rows="7" placeholder="${esc(t('nurse.ladderPh'))}">${esc(ladder)}</textarea>
-    <div class="form-actions"><button type="button" class="btn" id="ladder-save">${th('btn.save')}</button></div>
+    ${rows || `<p class="n-muted">${th('nurse.tplEmpty')}</p>`}
+    <div class="form-actions"><button type="button" class="btn sub" id="tpl-add">${th('nurse.tplAdd')}</button>
+      <button type="button" class="btn" id="ladder-save">${th('btn.save')}</button></div>
     <p class="n-hint">${th('nurse.ladderWarn')}</p>
   </article>
   <article class="card n-card"><h3>${th('nurse.voiceTitle')}</h3><p class="n-hint">${th('nurse.voiceHint')}</p></article>`;
@@ -342,7 +363,7 @@ function render() {
   // 入力中の欄は、書きなおすと消えるので、元にもどす
   const focus = document.activeElement && document.activeElement.id;
   const keep = {};
-  for (const id of ['memo', 'own-ladder', 'ladder', 'q']) if ($('#' + id)) keep[id] = [$('#' + id).value, $('#' + id).dataset.dirty];
+  for (const id of ['memo', 'own-ladder', 'q']) if ($('#' + id)) keep[id] = [$('#' + id).value, $('#' + id).dataset.dirty];
   main.innerHTML = state.view === 'all' ? allView() : state.view === 'settings' ? settingsView() : state.view === 'person' ? personView() : todoView();
   for (const [id, [v, dirty]] of Object.entries(keep)) {
     const el = $('#' + id);
@@ -351,7 +372,7 @@ function render() {
       if (dirty) el.dataset.dirty = dirty;
     }
   }
-  if (focus && $('#' + focus) && ['q', 'memo', 'own-ladder', 'ladder'].includes(focus)) {
+  if (focus && $('#' + focus) && ['q', 'memo', 'own-ladder'].includes(focus)) {
     const el = $('#' + focus);
     el.focus();
     if (focus === 'q') el.setSelectionRange(el.value.length, el.value.length);
@@ -410,6 +431,7 @@ function route() {
     window.scrollTo(0, 0);
   } else {
     state.view = ['all', 'settings'].includes(h) ? h : 'todo';
+    if (state.view !== 'settings') state.tplDraft = null;
     state.person = null;
     state.personKey = null;
   }
@@ -512,7 +534,9 @@ function openMed(r) {
   f.reset();
   $('#med-who').innerHTML = `${unitPill(r)} ${th('patient.person', { name: r.name })}${r.bowel.days !== null ? '　💩 ' + th('nurse.daysNo', { n: r.bowel.days }) : ''}`;
   f.text.value = r.bowel.action ? r.bowel.action.text : '';
-  $('#med-presets').innerHTML = r.bowel.ladder.map((s) => `<button type="button" class="chip" data-medpreset="${esc(s.text)}">${esc(s.text)}</button>`).join('');
+  // その人の指示。なければ、ひな形にある対応をえらべるように
+  const steps = r.bowel.ladder.length ? r.bowel.ladder : state.board.templates.flatMap((tp) => tp.ladder);
+  $('#med-presets').innerHTML = [...new Map(steps.map((s) => [s.text, s])).values()].map((s) => `<button type="button" class="chip" data-medpreset="${esc(s.text)}">${esc(s.text)}</button>`).join('');
   f.date.value = today();
   f.time.value = nowTime();
   fillAuthor(f);
@@ -645,9 +669,27 @@ document.addEventListener('click', (e) => {
   }
   if (el.id === 'ladder-save') {
     return act(async () => {
-      await nApi('settings', { method: 'PUT', body: { ladder: $('#ladder').value } });
-      delete $('#ladder').dataset.dirty;
+      const r = await nApi('settings', { method: 'PUT', body: { templates: state.tplDraft } });
+      state.tplDraft = r.templates.map((tp) => ({ name: tp.name, ladder: ladderText(tp.ladder) }));
     }, t('nurse.saved'));
+  }
+  if (el.id === 'tpl-add') {
+    state.tplDraft.push({ name: '', ladder: '' });
+    render();
+    const last = document.querySelector(`[data-tplname="${state.tplDraft.length - 1}"]`);
+    if (last) last.focus();
+    return;
+  }
+  if (d.tpldel) {
+    state.tplDraft.splice(Number(d.tpldel), 1);
+    return render();
+  }
+  if (d.tpl) {
+    const tp = state.board.templates[Number(d.tpl)];
+    const box = $('#own-ladder');
+    box.value = ladderText(tp.ladder);
+    box.dataset.dirty = '1';
+    return;
   }
   if (el.id === 'care-delete') {
     const { c } = state.careCtx;
@@ -657,7 +699,9 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('input', (e) => {
-  if (['memo', 'own-ladder', 'ladder'].includes(e.target.id)) e.target.dataset.dirty = '1';
+  if (['memo', 'own-ladder'].includes(e.target.id)) e.target.dataset.dirty = '1';
+  if (e.target.dataset.tplname) state.tplDraft[Number(e.target.dataset.tplname)].name = e.target.value;
+  if (e.target.dataset.tplladder) state.tplDraft[Number(e.target.dataset.tplladder)].ladder = e.target.value;
   if (e.target.id === 'q') {
     state.q = e.target.value;
     render();
