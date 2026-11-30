@@ -74,6 +74,18 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - Otomatis menampilkan catatan baru dari komputer lain (setiap 10 detik). Beberapa orang bisa menyimpan catatan bersamaan tanpa ada yang hilang.
 - Menu tab memakai nama pendek dengan ikon, sama di semua ukuran layar. Di HP, menu pindah ke bawah layar agar mudah dijangkau jempol.
 
+## 🩺 Halaman perawat (`/nurse.html`)
+Hanya untuk akun **nurse** dan **care** (akun unit diarahkan kembali ke unitnya; API juga menolak dengan 403). Dibuka dari tombol biru **🩺 看護のページ** di home. Dirancang untuk HP/tablet supaya perawat tidak perlu membawa kertas daftar 80 orang.
+
+- **✍️ 記入者** — akun nurse dipakai bersama, jadi setiap simpan mencatat nama orangnya. Nama diingat per perangkat dan bisa diisi juga dari dalam dialog.
+- **📋 今日やること** — daftar tugas hari ini untuk semua unit (bisa disaring per unit atau dicari nama/furigana/kamar). **Satu orang = satu kartu**: semua perawatan orang itu dan tindakan BAB-nya ada di kartu yang sama. Tekan ⬜ → 「✅ 実施した」 (satu ketukan cukup), atau tambahkan kondisi 😊 membaik / ➖ tetap / ⚠️ memburuk, catatan, dan foto. Perawatan beberapa kali sehari menampilkan hitungan (mis. 1/3). Yang sudah selesai disembunyikan; 「終わったものも見る」 untuk melihatnya.
+- **🩹 Perawatan (処置)** — nama, cara/obat/lokasi (tampil setiap hari), jadwal: 毎日 / tiap N hari / hari tertentu / 必要時 (hanya bila perlu, tidak masuk daftar hari ini), berapa kali sehari, tanggal mulai, tanggal evaluasi (badge 🔎 saat tiba). Saat sembuh/dihentikan/rawat inap → **🏁 終える**: hilang dari daftar hari ini, riwayat dan fotonya tetap ada di「終わった処置」dan bisa dibuka lagi (↩️). 「🗑 まちがいなので消す」 hanya untuk salah input. Catatan pelaksanaan hari ini bisa dibatalkan (✕).
+- **💩 BAB** — 「💩 出た」 (banyak/normal/sedikit) dan「💊 下剤などをした」. Aplikasi menghitung **hari ke-berapa tanpa BAB** sejak BAB terakhir (hari setelahnya = hari ke-1) dan menampilkan tindakan sesuai **aturan sembelit**. Aturan fasilitas diubah di tab ⚙️ (satu baris `hari: tindakan`); isi awal hanya contoh dan **wajib disesuaikan dengan aturan dokter/perawat**. Penghuni dengan instruksi dokter berbeda bisa diberi aturan sendiri di kartunya.
+- **👥 全員** — 80 orang per unit dengan ringkasan (jumlah perawatan, tugas, hari ke- BAB, memo). Tekan nama → kartu orang itu: 📝 memo perawat (penyakit, alergi, perhatian), memo unit (hanya dibaca), perawatan berjalan + riwayat, BAB, perawatan yang sudah selesai.
+- **🎤 Suara** — tidak ada fitur rekam khusus: pakai tombol mikrofon di keyboard HP/tablet (iPhone/Android). Browser tidak mengizinkan mikrofon langsung di halaman `http://` LAN, jadi keyboard adalah cara yang paling pasti. Tergantung perangkat, input suara bisa butuh internet.
+- Data disimpan terpisah di `data/nurse/` (`db.json`, `uploads/` untuk foto, `backups/` 30 hari). Foto yang dipilih lalu dibatalkan dihapus otomatis setelah 1 hari. Data perawat tidak terhapus kalau penghuni dihapus dari unit, tapi orang itu tidak tampil lagi.
+- Daftar otomatis diperbarui setiap 20 detik (tidak saat dialog terbuka atau sedang mengetik).
+
 ## Cara memakai
 
 👉 **Panduan lengkap langkah demi langkah untuk Windows: [SETUP-WINDOWS.md](SETUP-WINDOWS.md)** (termasuk `setup-windows.bat` untuk firewall, jalan otomatis, dan shortcut Desktop).

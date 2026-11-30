@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>看護</title>
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="nurse.css">
+</head>
+<body class="nurse-page">
+  <div class="wrap">
+    <div class="who" id="who"></div>
+    <div class="langs"><button type="button" id="btn-furi" aria-pressed="false" data-i18n-aria="btn.furigana" data-i18n-title="btn.furigana">ふりがな</button><span id="langs" class="langs-inner" role="group" aria-label="Language"></span></div>
+    <header class="n-head">
+      <h1 data-i18n="nurse.title">🩺 看護のページ</h1>
+      <p id="today-label"></p>
+    </header>
+
+    <div class="n-author">
+      <label for="author"><span data-i18n="nurse.author">✍️ 記入者</span></label>
+      <input id="author" list="author-list" autocomplete="off" maxlength="30" data-i18n-ph="nurse.authorPh" placeholder="名前">
+      <datalist id="author-list"></datalist>
+    </div>
+
+    <nav class="n-tabs" role="tablist">
+      <button type="button" data-view="todo" role="tab" data-i18n="nurse.tabTodo">📋 今日やること</button>
+      <button type="button" data-view="all" role="tab" data-i18n="nurse.tabAll">👥 全員</button>
+      <button type="button" data-view="settings" role="tab" data-i18n="nurse.tabSettings">⚙️ 便秘時の指示</button>
+    </nav>
+
+    <main id="main"></main>
+  </div>
+
+  <!-- 処置を追加・直す -->
+  <dialog id="care-dlg" class="n-dlg">
+    <form id="care-form" method="dialog" autocomplete="off">
+      <h2 id="care-title"></h2>
+      <p class="n-who" id="care-who"></p>
+      <label class="f"><span data-i18n="nurse.careName">処置の名前</span><input name="title" maxlength="60" required data-i18n-ph="nurse.careNamePh"></label>
+      <div class="n-chips" id="care-presets"></div>
+      <label class="f"><span data-i18n="nurse.careDetail">方法・薬・場所（ここに書いたことが毎日表示されます）</span><textarea name="detail" rows="3" maxlength="2000" data-i18n-ph="nurse.careDetailPh"></textarea></label>
+      <fieldset class="n-freq">
+        <legend data-i18n="nurse.freq">いつやる？</legend>
+        <label><input type="radio" name="freq" value="daily" checked> <span data-i18n="nurse.freqDaily">毎日</span></label>
+        <label><input type="radio" name="freq" value="every"> <span data-i18n="nurse.freqEvery">○日ごと</span></label>
+        <label><input type="radio" name="freq" value="weekly"> <span data-i18n="nurse.freqWeekly">曜日</span></label>
+        <label><input type="radio" name="freq" value="prn"> <span data-i18n="nurse.freqPrn">必要なときだけ</span></label>
+      </fieldset>
+      <label class="f" id="every-wrap" hidden><span data-i18n="nurse.everyN">何日ごと</span>
+        <select name="every"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>10</option><option>14</option></select></label>
+      <div id="days-wrap" class="n-days" hidden></div>
+      <label class="f"><span data-i18n="nurse.perDay">1日に何回</span>
+        <select name="perDay"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <div class="n-row2">
+        <label class="f"><span data-i18n="nurse.start">はじめた日</span><input type="date" name="startDate" required></label>
+        <label class="f"><span data-i18n="nurse.review">見なおす日（なくてもよい）</span><input type="date" name="reviewDate"></label>
+      </div>
+      <label class="f n-dauthor"><span data-i18n="nurse.author">✍️ 記入者</span><input name="author" maxlength="30" list="author-list" autocomplete="off" data-i18n-ph="nurse.authorPh"></label>
+      <p class="error" id="care-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn" value="save" data-i18n="btn.save">💾 保存する</button>
+        <button type="button" class="btn sub" data-close data-i18n="btn.cancel">やめる</button>
+        <button type="button" class="btn danger" id="care-delete" data-i18n="nurse.careDelete">🗑 まちがいなので消す</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 実施した -->
+  <dialog id="log-dlg" class="n-dlg">
+    <form id="log-form" method="dialog" autocomplete="off">
+      <h2 id="log-title"></h2>
+      <p class="n-who" id="log-who"></p>
+      <p class="n-detail" id="log-detail"></p>
+      <button type="submit" class="btn big" value="quick" id="log-quick" data-i18n="nurse.logQuick">✅ 実施した（これだけで保存）</button>
+      <p class="n-or" data-i18n="nurse.logOr">― 必要なら、ようすも残す ―</p>
+      <div class="n-progress" role="group">
+        <label><input type="radio" name="progress" value="better"><span data-i18n="nurse.pBetter">😊 よくなった</span></label>
+        <label><input type="radio" name="progress" value="same"><span data-i18n="nurse.pSame">➖ かわらない</span></label>
+        <label><input type="radio" name="progress" value="worse"><span data-i18n="nurse.pWorse">⚠️ わるくなった</span></label>
+      </div>
+      <label class="f"><span data-i18n="nurse.logText">ようす・ひとこと</span><textarea name="text" rows="3" maxlength="4000" data-i18n-ph="nurse.micPh"></textarea></label>
+      <div class="n-photos" id="log-photos"></div>
+      <label class="btn sub n-file"><span data-i18n="nurse.addPhoto">📷 写真</span><input type="file" accept="image/*" capture="environment" id="log-file" hidden></label>
+      <div class="n-row2">
+        <label class="f"><span data-i18n="nurse.date">日付</span><input type="date" name="date" required></label>
+        <label class="f"><span data-i18n="nurse.time">時刻</span><input type="time" name="time"></label>
+      </div>
+      <label class="f n-dauthor"><span data-i18n="nurse.author">✍️ 記入者</span><input name="author" maxlength="30" list="author-list" autocomplete="off" data-i18n-ph="nurse.authorPh"></label>
+      <p class="error" id="log-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn" value="save" data-i18n="nurse.logSave">✅ 実施して保存</button>
+        <button type="button" class="btn sub" data-close data-i18n="btn.cancel">やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 処置を終える -->
+  <dialog id="end-dlg" class="n-dlg">
+    <form id="end-form" method="dialog" autocomplete="off">
+      <h2 data-i18n="nurse.endTitle">🏁 この処置を終える</h2>
+      <p class="n-who" id="end-who"></p>
+      <div class="n-progress" role="group">
+        <label><input type="radio" name="reason" value="healed" checked><span data-i18n="nurse.rHealed">治った</span></label>
+        <label><input type="radio" name="reason" value="stopped"><span data-i18n="nurse.rStopped">中止（医師の指示など）</span></label>
+        <label><input type="radio" name="reason" value="hospital"><span data-i18n="nurse.rHospital">入院</span></label>
+        <label><input type="radio" name="reason" value="other"><span data-i18n="nurse.rOther">その他</span></label>
+      </div>
+      <label class="f"><span data-i18n="nurse.endNote">ひとこと（なくてもよい）</span><textarea name="note" rows="2" maxlength="500" data-i18n-ph="nurse.micPh"></textarea></label>
+      <p class="n-hint" data-i18n="nurse.endHint">終えた処置は「今日やること」から消えて、その人の「終わった処置」に残ります。</p>
+      <label class="f n-dauthor"><span data-i18n="nurse.author">✍️ 記入者</span><input name="author" maxlength="30" list="author-list" autocomplete="off" data-i18n-ph="nurse.authorPh"></label>
+      <p class="error" id="end-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn" value="save" data-i18n="nurse.endSave">🏁 終える</button>
+        <button type="button" class="btn sub" data-close data-i18n="btn.cancel">やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 下剤など（排便の対応）を入れた -->
+  <dialog id="med-dlg" class="n-dlg">
+    <form id="med-form" method="dialog" autocomplete="off">
+      <h2 data-i18n="nurse.medTitle">💊 便秘の対応をした</h2>
+      <p class="n-who" id="med-who"></p>
+      <label class="f"><span data-i18n="nurse.medWhat">したこと</span><input name="text" maxlength="500" required></label>
+      <div class="n-chips" id="med-presets"></div>
+      <div class="n-row2">
+        <label class="f"><span data-i18n="nurse.date">日付</span><input type="date" name="date" required></label>
+        <label class="f"><span data-i18n="nurse.time">時刻</span><input type="time" name="time"></label>
+      </div>
+      <label class="f n-dauthor"><span data-i18n="nurse.author">✍️ 記入者</span><input name="author" maxlength="30" list="author-list" autocomplete="off" data-i18n-ph="nurse.authorPh"></label>
+      <p class="error" id="med-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn" value="save" data-i18n="btn.save">💾 保存する</button>
+        <button type="button" class="btn sub" data-close data-i18n="btn.cancel">やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="lang/ja.js"></script>
+  <script src="lang/id.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="i18n.js"></script>
+  <script src="home-common.js"></script>
+  <script src="nurse.js"></script>
+  <script src="furigana.js"></script>
+</body>
+</html>

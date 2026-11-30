@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const { createStore, localDate } = require('./lib/store');
 const { createTranslator } = require('./lib/translator');
 const { createAuth } = require('./lib/auth');
+const { createNurse } = require('./lib/nurse');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
@@ -39,7 +40,8 @@ const MIME = {
   '.m4v': 'video/x-m4v',
   '.3gp': 'video/3gpp',
 };
-const UPLOAD_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.heic', '.mp4', '.mov', '.webm', '.m4v', '.3gp']);
+const VIDEO_EXT = new Set(['.mp4', '.mov', '.webm', '.m4v', '.3gp']);
+const UPLOAD_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.heic', ...VIDEO_EXT]);
 
 // ---------- ユニット（units.json） ----------
 
@@ -238,6 +240,46 @@ function serveFile(req, res, filePath, extraHeaders = {}) {
   });
 }
 
+// 写真・動画を受けとって uploadDir に保存する（ユニットの記録と、看護のページで使う）
+function receiveUpload(req, res, uploadDir, onlyImages) {
+  const original = decodeURIComponent(String(req.headers['x-filename'] || 'file'));
+  let ext = path.extname(original).toLowerCase();
+  if (!UPLOAD_EXT.has(ext) || (onlyImages && VIDEO_EXT.has(ext))) return sendJson(res, 400, { error: 'この種類のファイルは使えません（写真か動画を選んでください）', code: 'badFileType' });
+  if (ext === '.jpeg') ext = '.jpg';
+  const length = Number(req.headers['content-length'] || 0);
+  if (length > MAX_UPLOAD_BYTES) return sendJson(res, 413, { error: 'ファイルが大きすぎます（100MBまで）', code: 'fileTooBig' });
+  const file = `${Date.now()}-${newId()}${ext}`;
+  const target = path.join(uploadDir, file);
+  const out = fs.createWriteStream(target);
+  let size = 0;
+  let failed = false;
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > MAX_UPLOAD_BYTES && !failed) {
+      failed = true;
+      req.unpipe(out);
+      out.destroy();
+      fs.unlink(target, () => {});
+      sendJson(res, 413, { error: 'ファイルが大きすぎます（100MBまで）', code: 'fileTooBig' });
+    }
+  });
+  // 途中で通信が切れたら、書きかけのファイルを消す
+  req.on('aborted', () => {
+    failed = true;
+    out.destroy();
+    fs.unlink(target, () => {});
+  });
+  req.pipe(out);
+  out.on('finish', () => {
+    if (failed) return;
+    const type = VIDEO_EXT.has(ext) ? 'video' : 'image';
+    sendJson(res, 201, { file, type });
+  });
+  out.on('error', () => {
+    if (!failed) sendJson(res, 500, { error: '保存に失敗しました', code: 'saveFailed' });
+  });
+}
+
 // ---------- API ----------
 
 // apiPath は、ユニットの名前を取りのぞいた '/api/notes/..' の形
@@ -255,45 +297,7 @@ async function handleApi(req, res, url, unit, apiPath) {
   }
 
   // 写真・動画のアップロード（本文はファイルそのもの）
-  if (resource === 'upload' && method === 'POST') {
-    const original = decodeURIComponent(String(req.headers['x-filename'] || 'file'));
-    let ext = path.extname(original).toLowerCase();
-    if (!UPLOAD_EXT.has(ext)) return sendJson(res, 400, { error: 'この種類のファイルは使えません（写真か動画を選んでください）', code: 'badFileType' });
-    if (ext === '.jpeg') ext = '.jpg';
-    const length = Number(req.headers['content-length'] || 0);
-    if (length > MAX_UPLOAD_BYTES) return sendJson(res, 413, { error: 'ファイルが大きすぎます（100MBまで）', code: 'fileTooBig' });
-    const file = `${Date.now()}-${newId()}${ext}`;
-    const target = path.join(uploadDir, file);
-    const out = fs.createWriteStream(target);
-    let size = 0;
-    let failed = false;
-    req.on('data', (c) => {
-      size += c.length;
-      if (size > MAX_UPLOAD_BYTES && !failed) {
-        failed = true;
-        req.unpipe(out);
-        out.destroy();
-        fs.unlink(target, () => {});
-        sendJson(res, 413, { error: 'ファイルが大きすぎます（100MBまで）', code: 'fileTooBig' });
-      }
-    });
-    // 途中で通信が切れたら、書きかけのファイルを消す
-    req.on('aborted', () => {
-      failed = true;
-      out.destroy();
-      fs.unlink(target, () => {});
-    });
-    req.pipe(out);
-    out.on('finish', () => {
-      if (failed) return;
-      const type = ['.mp4', '.mov', '.webm', '.m4v', '.3gp'].includes(ext) ? 'video' : 'image';
-      sendJson(res, 201, { file, type });
-    });
-    out.on('error', () => {
-      if (!failed) sendJson(res, 500, { error: '保存に失敗しました', code: 'saveFailed' });
-    });
-    return;
-  }
+  if (resource === 'upload' && method === 'POST') return receiveUpload(req, res, uploadDir);
 
   const body = method === 'POST' || method === 'PUT' ? await readJson(req) : {};
   // ほかのユニットが書きたす記録：書いた人は自動でそのユニットの名前（例：かきの木）
@@ -396,6 +400,21 @@ const server = http.createServer(async (req, res) => {
     // ユニットえらび（ホーム）用
     if (p === '/api/units' && req.method === 'GET') return sendJson(res, 200, unitList());
     if (p === '/api/overview' && req.method === 'GET') return sendJson(res, 200, overview(me));
+    // 看護のページ（看護師・ケアマネジャーだけ）：全ユニットの処置・排便・看護メモ
+    if (p === '/nurse.html' && me.role === 'unit') {
+      res.writeHead(302, { Location: `/u/${me.unit}/`, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    if (p.startsWith('/api/nurse/')) {
+      if (me.role !== 'nurse' && me.role !== 'care') return sendJson(res, 403, { error: 'この操作はできません', code: 'staffOnly' });
+      if (p === '/api/nurse/upload' && req.method === 'POST') return receiveUpload(req, res, nurse.uploadDir, true);
+      if (p.startsWith('/api/nurse/uploads/') && req.method === 'GET') {
+        const file = path.basename(decodeURIComponent(p.slice('/api/nurse/uploads/'.length)));
+        return serveFile(req, res, path.join(nurse.uploadDir, file), { 'Cache-Control': 'private, max-age=31536000, immutable' });
+      }
+      const body = req.method === 'POST' || req.method === 'PUT' ? await readJson(req) : {};
+      return sendJson(res, 200, nurse.handle(req.method, p.split('/').filter(Boolean), url.searchParams, body, me));
+    }
     // /u/<ユニットID>/...  → そのユニットだけの記録・写真・画面
     const m = /^\/u\/([^/]+)(\/.*)?$/.exec(p);
     if (m) {
@@ -452,6 +471,7 @@ function lanAddresses() {
 const unitConfigs = loadUnitConfigs();
 for (const cfg of unitConfigs) units.set(cfg.id, createUnit(cfg));
 const auth = createAuth({ dataDir: DATA_DIR, units: unitConfigs });
+const nurse = createNurse({ dataDir: DATA_DIR, units, newId, localDate });
 
 const translator = createTranslator({ stores: () => [...units.values()].map((u) => u.store), rootDir: __dirname });
 translator.start();
@@ -461,6 +481,7 @@ process.on('SIGTERM', () => process.exit(0));
 
 function housekeeping() {
   for (const u of units.values()) u.housekeeping();
+  nurse.housekeeping();
 }
 housekeeping();
 setInterval(housekeeping, 60 * 60 * 1000);
