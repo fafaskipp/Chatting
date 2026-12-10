@@ -251,6 +251,7 @@
   'server.trOn': '🌐 Automatic translation: on',
   'server.trStarting': '🌐 Automatic translation: getting ready…',
   'server.trOff': '🌐 Automatic translation: not installed (Japanese only)',
+  'server.db': '🗄 Database: SQLite {sqlite} ({size} MB) · Node.js {node}',
 
   'trash.hint': 'Deleted items go here. Press "↩️ Restore" to bring them back.<br>Items in the trash are <b>deleted forever after {n} days</b>.',
   'trash.empty': 'The trash is empty.',

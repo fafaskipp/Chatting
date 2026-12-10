@@ -166,7 +166,15 @@ function renderStatic() {
   $('#trash-hint').innerHTML = th('trash.hint', { n: state.trashDays });
   const urls = state.addresses.map((ip) => `<code>http://${esc(ip)}:${state.port}</code>`).join('<br>');
   const trKey = !state.tr || !state.tr.installed ? 'server.trOff' : state.tr.state === 'ready' ? 'server.trOn' : 'server.trStarting';
-  $('#server-info').innerHTML = `${esc(t('server.info'))}<br>${urls || esc(t('server.noNet'))}<br><span class="tr-status">${esc(t(trKey))}</span>`;
+  $('#server-info').innerHTML = `${esc(t('server.info'))}<br>${urls || esc(t('server.noNet'))}<br><span class="tr-status">${esc(t(trKey))}</span>${dbLine()}`;
+}
+
+// データベースの種類と大きさ（サーバー版だけ）
+function dbLine() {
+  const d = state.dbInfo;
+  if (!d) return '';
+  const mb = (d.sizeBytes / 1024 / 1024).toFixed(1);
+  return `<br><span class="tr-status">${esc(t('server.db', { sqlite: d.sqlite, size: mb, node: d.node }))}</span>`;
 }
 
 // となりのユニットへ行くとき、今の言語も持っていく（アドレスが変わると端末の言語の保存先も変わるため）
@@ -1236,6 +1244,7 @@ function loadInfo() {
     state.addresses = info.addresses || [];
     state.port = info.port;
     state.tr = info.translator;
+    state.dbInfo = info.database || null;
     renderStatic();
     if (state.view === 'manage') renderSlots();
   })

@@ -12,7 +12,7 @@ Internet hanya dibutuhkan di **Langkah 1 dan 2** (download). Setelah itu aplikas
 2. Klik tombol download versi **LTS**.
 3. Buka file `.msi` yang terdownload → klik **Next** terus sampai **Install** → **Finish**.
    - Biarkan semua pilihan bawaan. Tidak perlu mencentang "Tools for Native Modules".
-4. Cek: tekan `Windows + R`, ketik `cmd`, Enter. Di jendela hitam ketik `node -v` lalu Enter. Kalau muncul angka seperti `v22.x.x`, berarti berhasil. Tutup jendela itu.
+4. Cek: tekan `Windows + R`, ketik `cmd`, Enter. Di jendela hitam ketik `node -v` lalu Enter. Kalau muncul angka **`v22.13.0` atau lebih baru** (misalnya `v22.x.x` atau `v24.x.x`), berarti berhasil. Versi lebih lama dari itu (misalnya `v18` atau `v20`) harus diganti dengan LTS terbaru, karena database SQLite ada di dalam Node.js versi baru. Tutup jendela itu.
 
 ## Langkah 2 — Download aplikasinya
 
@@ -75,12 +75,13 @@ Manual untuk staf (`docs/manual-ja.pdf`) dimulai dengan「tekan ikon 介護日�
 | HP/iPad tidak bisa membuka alamat | Pastikan Wi-Fi sama. Cek jendela hitam masih terbuka. Di Windows: Settings → Network & Internet → Wi-Fi → nama Wi-Fi → pilih **Private network**. Jalankan `setup-windows.bat` lagi sebagai administrator. |
 | Alamat IP berubah setelah router restart | Buka jendela hitam server, alamat terbaru ditulis di sana (atau tab ⚙️ 管理). Agar tidak berubah lagi, minta orang yang mengurus router mengatur **IP tetap (DHCP reservation)** untuk komputer ini. |
 | Muncul "Node.js belum terinstal" | Ulangi Langkah 1, lalu restart komputer. |
+| Muncul "Versi Node.js di komputer ini terlalu lama" | Instal Node.js LTS terbaru (Langkah 1) — tidak perlu menghapus yang lama, installer akan menimpanya. Data tidak hilang. |
 | Muncul "Port 3000 sudah dipakai" | Server sudah berjalan (misalnya otomatis saat Windows menyala). Cukup buka `http://localhost:3000`. |
 | Muncul pesan error di jendela hitam | Pastikan `start.bat` berada di folder yang sama dengan `server.js` dan folder `public` (Langkah 2 no. 4–5). Kalau masih error, foto layar jendela hitam dan kirimkan. |
 
 ## Backup data
 
-Semua data ada di folder **`C:\KaigoNikki\data`** (catatan, pasien, agenda, foto). Untuk backup atau pindah komputer, **salin folder `data`** ke flashdisk. Aplikasi juga membuat salinan harian otomatis di `data\backups`.
+Semua data ada di folder **`C:\KaigoNikki\data`**: database SQLite `kaigo.db` (catatan, pasien, agenda) dan folder `uploads` (foto/video). Untuk backup atau pindah komputer, **tutup jendela hitam server dulu**, lalu **salin seluruh folder `data`** ke flashdisk. Aplikasi juga membuat salinan harian otomatis di `data\backups` (`kaigo-TANGGAL.db`).
 
 ## Update ke versi baru
 
@@ -88,6 +89,8 @@ Semua data ada di folder **`C:\KaigoNikki\data`** (catatan, pasien, agenda, foto
 2. Download ZIP terbaru (Langkah 2) dan extract.
 3. Salin semua file baru ke `C:\KaigoNikki` dan timpa file lama, **kecuali folder `data`**: jangan dihapus atau ditimpa.
 4. Jalankan lagi shortcut **Kaigo Nikki**.
+
+> **Update dari versi lama (sebelum SQLite):** pastikan dulu Node.js versi 22.13 ke atas (Langkah 1). Saat server pertama kali jalan, data di `db.json` dipindahkan otomatis ke `kaigo.db`, dan `db.json` disimpan sebagai `db.json.migrated-TANGGAL`. Di jendela hitam akan muncul tulisan "Memindahkan data lama (db.json) ke database SQLite". Untuk berjaga-jaga, salin folder `data` ke flashdisk sebelum update.
 
 ## Berhenti memakai jalan-otomatis
 
