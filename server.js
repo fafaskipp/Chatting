@@ -11,6 +11,8 @@ const { createStore, localDate } = require('./lib/store');
 const { createTranslator } = require('./lib/translator');
 const { createAuth } = require('./lib/auth');
 const { createNurse } = require('./lib/nurse');
+const { openDatabase, sqliteVersion, nodeSupported } = require('./lib/sqlite-db');
+const SCHEMAS = require('./lib/schemas');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
@@ -21,6 +23,18 @@ const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100MB（短い動画まで）
 const TRASH_DAYS = 30; // ゴミ箱はこの日数で自動的に完全削除
 const MAX_JSON_BYTES = 1024 * 1024;
 const SLOT_COUNT = Number(process.env.SLOTS) || 10; // 利用者の枠の数
+
+// データベースは SQLite（Node.js 22.13 以上に入っている）。古い Node.js なら、わかりやすく止める
+if (!nodeSupported()) {
+  console.log('');
+  console.log(`  [!] Node.js di komputer ini versi ${process.versions.node}. Kaigo Nikki sekarang memakai database SQLite`);
+  console.log('      yang ada di dalam Node.js versi 22.13 ke atas.');
+  console.log('      Instal Node.js versi LTS terbaru dari https://nodejs.org/ lalu jalankan start.bat lagi.');
+  console.log('      (Data lama tidak hilang. Data akan dipindahkan otomatis saat server pertama kali jalan.)');
+  console.log('');
+  process.exit(1);
+}
+const SQLITE_VERSION = sqliteVersion();
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -62,30 +76,27 @@ const translatorInstalled =
   process.env.KAIGO_TRANSLATE !== 'off' &&
   (Boolean(process.env.TRANSLATOR_URL) || process.env.TRANSLATOR_FAKE === '1' || fs.existsSync(path.join(__dirname, 'translator', 'model', 'model.bin')));
 
-// db.json が壊れていたら、いちばん新しいバックアップから読み込む（壊れたファイルは名前を変えて残す）
-function loadDb(dbFile, backupDir, label) {
-  if (!fs.existsSync(dbFile)) return {};
+// 前の版の db.json（SQLite に移すときに1回だけ読む）。壊れていたら JSON のバックアップから読む
+function readLegacyJson(dbFile, backupDir, label) {
+  if (!fs.existsSync(dbFile)) return null;
   try {
     return JSON.parse(fs.readFileSync(dbFile, 'utf8'));
-  } catch (err) {
-    const broken = `${dbFile}.broken-${Date.now()}`;
-    fs.renameSync(dbFile, broken);
-    console.log(`  [!] ${label}: db.json rusak dan disimpan sebagai ${path.basename(broken)}.`);
-    const backups = fs.existsSync(backupDir) ? fs.readdirSync(backupDir).filter((f) => f.startsWith('db-')).sort().reverse() : [];
+  } catch {
+    console.log(`  [!] ${label}: db.json rusak. Mencoba backup JSON terbaru...`);
+    const backups = fs.existsSync(backupDir) ? fs.readdirSync(backupDir).filter((f) => /^db-.*\.json$/.test(f)).sort().reverse() : [];
     for (const f of backups) {
       try {
         const data = JSON.parse(fs.readFileSync(path.join(backupDir, f), 'utf8'));
-        console.log(`      Data dipulihkan dari backup ${f}.`);
-        fs.copyFileSync(path.join(backupDir, f), dbFile);
+        console.log(`      Data diambil dari backup ${f}.`);
         return data;
       } catch {}
     }
-    console.log('      Tidak ada backup yang bisa dipakai. Mulai dengan data kosong.');
-    return {};
+    console.log('      Tidak ada backup JSON yang bisa dipakai. Mulai dengan data kosong.');
+    return null;
   }
 }
 
-// 1ユニット分の「記録の入れ物」：自分だけのフォルダ（data/units/<id>/）に、db.json・写真・バックアップを持つ
+// 1ユニット分の「記録の入れ物」：自分だけのフォルダ（data/units/<id>/）に、kaigo.db（SQLite）・写真・バックアップを持つ
 function createUnit(cfg) {
   const dir = path.join(DATA_DIR, 'units', cfg.id);
   const uploadDir = path.join(dir, 'uploads');
@@ -94,9 +105,17 @@ function createUnit(cfg) {
   fs.mkdirSync(uploadDir, { recursive: true });
   fs.mkdirSync(backupDir, { recursive: true });
 
-  const unit = { id: cfg.id, cfg, dir, uploadDir };
+  const database = openDatabase({
+    file: path.join(dir, 'kaigo.db'),
+    backupDir,
+    label: `unit ${cfg.id}`,
+    schema: SCHEMAS.UNIT,
+    legacy: () => readLegacyJson(dbFile, backupDir, cfg.id),
+    legacyFiles: [dbFile],
+  });
+  const unit = { id: cfg.id, cfg, dir, uploadDir, database };
   unit.store = createStore({
-    db: loadDb(dbFile, backupDir, cfg.id),
+    db: database.data,
     translate: translatorInstalled,
     slotCount: SLOT_COUNT,
     trashDays: TRASH_DAYS,
@@ -111,29 +130,19 @@ function createUnit(cfg) {
     },
   });
 
-  // 書き込みは一時ファイル→リネームで、途中で電源が切れても壊れにくくする
+  // 変わった行だけを SQLite に書く（1回の保存は1つのトランザクション）
   // 同時に何人が保存しても、Node は1件ずつ順番に処理するので記録は失われない
   function saveDb() {
-    const tmp = dbFile + '.tmp';
-    const data = JSON.stringify(unit.store.db);
-    fs.writeFileSync(tmp, data);
-    try {
-      fs.renameSync(tmp, dbFile);
-    } catch {
-      // Windows でウイルス対策ソフトがファイルを開いているときなど
-      fs.writeFileSync(dbFile, data);
-      fs.rmSync(tmp, { force: true });
-    }
+    database.save(unit.store.db);
   }
 
   // 1日1回、起動時と書き込み時に自動バックアップ（直近30日分を保持）
   function dailyBackup() {
-    if (!fs.existsSync(dbFile)) return;
-    const target = path.join(backupDir, `db-${localDate()}.json`);
-    if (fs.existsSync(target)) return;
-    fs.copyFileSync(dbFile, target);
-    const old = fs.readdirSync(backupDir).filter((f) => f.startsWith('db-')).sort().slice(0, -30);
-    for (const f of old) fs.unlinkSync(path.join(backupDir, f));
+    try {
+      database.dailyBackup(localDate());
+    } catch (err) {
+      console.error(`  [!] ${cfg.id}: backup gagal: ${err.message}`);
+    }
   }
 
   // 入力画面で写真を追加して「やめる」と、どの記録にも使われない写真が残るので、1日たったら消す
@@ -160,11 +169,19 @@ function createUnit(cfg) {
 
   // 画面の上の名前は、はじめは units.json の名前。あとから「⚙️ 管理」で変えられる
   if (!unit.store.db.settings.unitName) unit.store.db.settings.unitName = cfg.name;
+  // 起動時の形そろえ（古いデータの直し）と、db.json からの引っ越しをここで保存する
+  saveDb();
+  database.finishMigration();
   dailyBackup();
   return unit;
 }
 
 const units = new Map(); // id -> unit（下の起動のところで入れる）
+
+// 「⚙️ 管理」に出す、データベースの種類と大きさ
+function dbInfo(unit) {
+  return { type: 'sqlite', sqlite: SQLITE_VERSION, node: process.versions.node, sizeBytes: unit.database.sizeBytes() };
+}
 const SERVER_STARTED = Date.now(); // サーバーを入れかえて起動しなおしたら変わる（古い画面を読みなおすため）
 
 function newId() {
@@ -293,7 +310,7 @@ async function handleApi(req, res, url, unit, apiPath) {
   const method = req.method;
 
   if (resource === 'info' && method === 'GET') {
-    return sendJson(res, 200, { addresses: lanAddresses(), port: PORT, slots: SLOT_COUNT, trashDays: TRASH_DAYS, translator: translator.status(), unit: { id: unit.id, name: unit.cfg.name }, me, perms });
+    return sendJson(res, 200, { addresses: lanAddresses(), port: PORT, slots: SLOT_COUNT, trashDays: TRASH_DAYS, translator: translator.status(), database: dbInfo(unit), unit: { id: unit.id, name: unit.cfg.name }, me, perms });
   }
 
   // 写真・動画のアップロード（本文はファイルそのもの）
@@ -475,9 +492,25 @@ const nurse = createNurse({ dataDir: DATA_DIR, units, newId, localDate });
 
 const translator = createTranslator({ stores: () => [...units.values()].map((u) => u.store), rootDir: __dirname });
 translator.start();
-process.on('exit', () => translator.stop());
-process.on('SIGINT', () => process.exit(0));
-process.on('SIGTERM', () => process.exit(0));
+
+// 終わるときは、受付を止めてからデータベースをきちんと閉じる
+function closeAll() {
+  translator.stop();
+  for (const u of units.values()) u.database.close();
+  nurse.close();
+  auth.close();
+}
+let closing = false;
+function shutdown() {
+  if (closing) return;
+  closing = true;
+  server.close();
+  process.exit(0); // exit のときに closeAll が動く
+}
+process.on('exit', closeAll);
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+process.on('SIGHUP', shutdown); // Windows でウィンドウを閉じたとき
 
 function housekeeping() {
   for (const u of units.values()) u.housekeeping();
@@ -502,7 +535,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  このパソコン:   http://localhost:${PORT}`);
   for (const ip of lanAddresses()) console.log(`  ほかの端末から: http://${ip}:${PORT}`);
   console.log(`  ユニット: ${[...units.values()].map((u) => u.cfg.name).join('、')}`);
-  console.log(`  データの保存先: ${DATA_DIR}`);
+  console.log(`  データの保存先: ${DATA_DIR}  (SQLite ${SQLITE_VERSION})`);
   console.log('  終了するときは このウィンドウを閉じてください');
   console.log('');
 });

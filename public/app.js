@@ -235,7 +235,15 @@ function renderStatic() {
   $('#trash-hint').innerHTML = th('trash.hint', { n: state.trashDays });
   const urls = state.addresses.map((ip) => `<code>http://${esc(ip)}:${state.port}${esc(BASE)}/</code>`).join('<br>');
   const trKey = !state.tr || !state.tr.installed ? 'server.trOff' : state.tr.state === 'ready' ? 'server.trOn' : 'server.trStarting';
-  $('#server-info').innerHTML = `${esc(t('server.info'))}<br>${urls || esc(t('server.noNet'))}<br><span class="tr-status">${esc(t(trKey))}</span>`;
+  $('#server-info').innerHTML = `${esc(t('server.info'))}<br>${urls || esc(t('server.noNet'))}<br><span class="tr-status">${esc(t(trKey))}</span>${dbLine()}`;
+}
+
+// データベースの種類と大きさ（このユニットの分）
+function dbLine() {
+  const d = state.dbInfo;
+  if (!d) return '';
+  const mb = (d.sizeBytes / 1024 / 1024).toFixed(1);
+  return `<br><span class="tr-status">${esc(t('server.db', { sqlite: d.sqlite, size: mb, node: d.node }))}</span>`;
 }
 
 // となりのユニット（夜勤で2ユニットを見るとき）：「日付」の画面のいちばん下のボタン
@@ -1337,6 +1345,7 @@ function loadInfo() {
     state.addresses = info.addresses || [];
     state.port = info.port;
     state.tr = info.translator;
+    state.dbInfo = info.database || null;
     state.me = info.me;
     state.perms = info.perms;
     renderStatic();

@@ -30,7 +30,7 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - Home nurse/care manager menampilkan **🔔 この1週間の大事なこと**: catatan ⭐ penting dan ⚠️ ヒヤリ・事故 dari semua unit selama **7 hari terakhir**, dikelompokkan per hari (hari ini paling atas, lalu kemarin, dst.), terbaru di atas dalam tiap hari, lengkap dengan nama penghuni dan penulis. Bisa disaring per unit. Hari tanpa catatan tetap ditampilkan agar terlihat urutannya.
 - Masa login: akun unit 30 hari per perangkat; nurse/care manager 12 jam. 5 kali salah password → tunggu 1 menit.
 - **Lupa password** (termasuk care manager): di komputer server `node tools/reset-password.js` (daftar akun), `node tools/reset-password.js care` (kembali ke password awal), atau `node tools/reset-password.js care passwordbaru`.
-- Akun disimpan di `data/accounts.json` (password dalam bentuk hash scrypt), sesi di `data/sessions.json`.
+- Akun dan sesi login disimpan di database SQLite `data/system.db` (password dalam bentuk hash scrypt). `tools/reset-password.js` boleh dijalankan saat server menyala.
 - Catatan keamanan: login berjalan lewat HTTP di jaringan lokal, jadi password tidak terenkripsi di kabel/Wi-Fi kantor. Jangan buka server ini ke internet.
 
 ## 📱 QR code untuk membuka di perangkat lain
@@ -47,9 +47,9 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - **Shift malam (1 petugas, 2 unit):** di ⚙️ 管理 pilih **unit sebelah** dari daftar → tombol 「…の記録を見る ▶」 muncul di paling bawah layar 📅 日付. Tidak perlu lagi mengetik alamat.
 - Bahasa (日本語 / Indonesia / English) dipilih sekali per perangkat dan berlaku untuk semua unit.
 - Daftar dan nama unit ada di **`units.json`** (id = huruf kecil/angka untuk alamat; name = nama tampil; color & shape = gambar buah). Mengganti nama di ⚙️ 管理 juga mengubah nama di halaman pilih unit. Untuk menambah/mengurangi unit, ubah `units.json` lalu restart server.
-- Data: `data/units/<id>/` (`db.json`, `uploads/`, `backups/`). Backup harian otomatis 30 hari per unit.
+- Data: `data/units/<id>/` (`kaigo.db` SQLite, `uploads/`, `backups/`). Backup harian otomatis 30 hari per unit.
 - Satu penerjemah offline dipakai bersama oleh semua unit.
-- **Memindahkan data dari versi lama** (tiap unit sebelumnya punya server sendiri): hentikan server baru, lalu `node tools/import-unit.js D:\kaigo-lama\data ume` (folder `data` lama → id unit). Ulangi untuk tiap unit. Folder lama tidak diubah.
+- **Memindahkan data dari versi lama** (tiap unit sebelumnya punya server sendiri; `db.json` maupun `kaigo.db` SQLite): hentikan server baru, lalu `node tools/import-unit.js D:\kaigo-lama\data ume` (folder `data` lama → id unit). Ulangi untuk tiap unit. Folder lama tidak diubah.
 
 
 ## Fitur
@@ -59,7 +59,7 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - **⚙️ 管理** — nama unit/ruangan (🏠 ユニット・部屋の名前) yang tampil di bagian paling atas aplikasi dan di tab browser; kalau kosong tertulis 介護日記. Di bawahnya ada **🌙 となりのユニット（夜勤）**: isi nama dan alamat unit sebelah (misalnya `http://192.168.1.11:3000`; `http://` boleh tidak ditulis; hanya http/https yang diterima). Kalau alamat diisi, tombol「となりのユニットの記録を見る ▶」muncul di **paling bawah layar 📅 日付** (setelah semua catatan hari itu), dan membuka catatan unit sebelah di tab baru. Tombol 🔗 ひらいてみる dipakai untuk mengecek alamat. Dikosongkan = tombol tidak muncul. Lalu 10 枠 (slot) pasien. Tombol ✏️ 編集 untuk mengubah data, 🗑 削除 saat pasien keluar/meninggal: slot menjadi （空き） dan bisa langsung diisi pasien pengganti dengan「＋ ここに登録する」. Catatan pasien lama tidak tercampur dengan pasien baru.
 - **🌐 Bahasa** — tombol 🌐 di pojok kanan atas: 日本語 (default) / Bahasa Indonesia / English. Pilihan disimpan per perangkat (localStorage), tanpa internet. Karena penyimpanan browser per alamat, setiap alamat unit perlu dipilih sekali di tiap perangkat; tombol unit sebelah membawa pilihan bahasa otomatis (`?lang=`). Kategori disimpan dalam bahasa Jepang di data, jadi hitungan dan deteksi insiden tetap sama di semua bahasa. Kamus ada di `public/lang/{ja,id,en}.js`; cek kelengkapan setelah mengedit dengan `node tools/check-lang.js`. Terjemahan Indonesia/Inggris sebaiknya dikoreksi penutur asli. Bahasa tidak lagi dipilih otomatis dari bahasa browser; default selalu Jepang sampai dipilih. Panduan/manual PDF dan halaman launcher masih bahasa Jepang.
 - **🤖 Terjemahan otomatis offline (opsional)** — staf menulis catatan/agenda dalam **bahasa Jepang**; server menerjemahkannya di latar belakang ke Indonesia dan Inggris dengan model NLLB-200 distilled 600M (int8) lewat CTranslate2. Semuanya jalan di PC unit **tanpa internet** dan tanpa data keluar. Sudah diuji dengan model asli: sekitar 5 detik untuk beberapa kalimat di CPU biasa, memakai RAM sekitar 1–2 GB.
-  - Catatan asli selalu tampil; terjemahan tampil di atasnya dengan label 🤖 saat bahasa aplikasi bukan Jepang. Hasil disimpan di `db.json` (field `tr`), tidak diterjemahkan ulang; kalau teks diedit, dibuat ulang. Catatan 60 hari terakhir yang sudah ada diterjemahkan otomatis saat pertama aktif.
+  - Catatan asli selalu tampil; terjemahan tampil di atasnya dengan label 🤖 saat bahasa aplikasi bukan Jepang. Hasil disimpan di database (kolom `tr`), tidak diterjemahkan ulang; kalau teks diedit, dibuat ulang. Catatan 60 hari terakhir yang sudah ada diterjemahkan otomatis saat pertama aktif.
   - **Kamus istilah perawatan** `translator/glossary.json` (≈80 istilah: 褥瘡, 失禁, 排便, 誤嚥, ヒヤリハット, 転倒, 傾眠 …). Model mentah sering salah besar untuk istilah ini (misalnya 褥瘡 → "I don't have a shell", 徘徊 → "frog"), jadi istilah dilindungi dan diganti terjemahan baku. Bisa ditambah/diubah dengan editor teks (format: `"言葉": {"en": "...", "id": "..."}`); berlaku tanpa restart.
   - **Pasang sekali (butuh internet ±600 MB hanya untuk ini):** instal Python 3.10+ (centang "Add python.exe to PATH"), klik dua kali `translator\setup-translator.bat`, lalu jalankan `start.bat` seperti biasa — server menjalankan penerjemah sendiri. Unduhan bisa dilanjutkan kalau terputus. Tanpa pemasangan, aplikasi tetap normal (hanya Jepang). Status terlihat di tab ⚙️ 管理.
   - **PC tanpa internet sama sekali:** di PC yang punya internet, instal Python lalu klik dua kali `translator\make-offline-bundle.bat` (mengunduh folder `wheels` + `model`). Zip seluruh proyek **tanpa** folder `venv` dan `data`, lalu bawa zip + installer Node.js + installer Python (versi **sama** dengan PC pertama, mis. 3.12) ke PC tujuan. Di sana instal keduanya, unzip, dan klik `translator\setup-translator.bat` — tanpa internet pun jalan. Folder `venv` jangan dibawa (tidak bisa dipindah antar komputer).
@@ -83,15 +83,17 @@ Hanya untuk akun **nurse** dan **care** (akun unit diarahkan kembali ke unitnya;
 - **💩 BAB** — 「💩 出た」 (banyak/normal/sedikit) dan「💊 下剤などをした」. Aplikasi menghitung **hari ke-berapa tanpa BAB** sejak BAB terakhir (hari setelahnya = hari ke-1). **Aturan sembelit diisi per orang** di kartunya (satu baris `hari: tindakan`) sesuai instruksi dokter, lalu tindakan hari itu muncul di daftar. Orang yang belum punya aturan tetap dihitung harinya, dan mulai hari ke-2 muncul dengan tanda「⚠️ 便秘時の指示が未登録」+ tombol「📝 指示を入れる」. Tab ⚙️ berisi **template** (pola yang sering dipakai) yang bisa disalin ke orang dengan satu tombol — template tidak pernah dipakai otomatis. Template contoh wajib disesuaikan dengan instruksi dokter/perawat.
 - **👥 全員** — 80 orang per unit dengan ringkasan (jumlah perawatan, tugas, hari ke- BAB, memo). Tekan nama → kartu orang itu: 📝 memo perawat (penyakit, alergi, perhatian), memo unit (hanya dibaca), perawatan berjalan + riwayat, BAB, perawatan yang sudah selesai.
 - **🎤 Suara** — tidak ada fitur rekam khusus: pakai tombol mikrofon di keyboard HP/tablet (iPhone/Android). Browser tidak mengizinkan mikrofon langsung di halaman `http://` LAN, jadi keyboard adalah cara yang paling pasti. Tergantung perangkat, input suara bisa butuh internet.
-- Data disimpan terpisah di `data/nurse/` (`db.json`, `uploads/` untuk foto, `backups/` 30 hari). Foto yang dipilih lalu dibatalkan dihapus otomatis setelah 1 hari. Data perawat tidak terhapus kalau penghuni dihapus dari unit, tapi orang itu tidak tampil lagi.
+- Data disimpan terpisah di `data/nurse/` (`kaigo.db` SQLite, `uploads/` untuk foto, `backups/` 30 hari). Foto yang dipilih lalu dibatalkan dihapus otomatis setelah 1 hari. Data perawat tidak terhapus kalau penghuni dihapus dari unit, tapi orang itu tidak tampil lagi.
 - Daftar otomatis diperbarui setiap 20 detik (tidak saat dialog terbuka atau sedang mengetik).
 
 ## Cara memakai
 
 👉 **Panduan lengkap langkah demi langkah untuk Windows: [SETUP-WINDOWS.md](SETUP-WINDOWS.md)** (termasuk `setup-windows.bat` untuk firewall, jalan otomatis, dan shortcut Desktop).
 
+🍓 **Raspberry Pi 4/5 sebagai server: [SETUP-RASPBERRY-PI.md](SETUP-RASPBERRY-PI.md)** (`sudo bash setup-raspi.sh` memasang Node.js dan membuat server jalan otomatis saat Pi menyala; `backup.sh` untuk backup ke flashdisk).
+
 Ringkasnya:
-1. Instal **Node.js** (versi 18 ke atas) dari https://nodejs.org/ di komputer server. Setelah itu tidak perlu internet, dan tidak perlu `npm install`.
+1. Instal **Node.js** (versi **22.13 ke atas**, pilih LTS terbaru) dari https://nodejs.org/ di komputer server. Setelah itu tidak perlu internet, dan tidak perlu `npm install`.
 2. Windows: klik dua kali **`start.bat`**. Mac/Linux: jalankan `./start.sh`. Penerjemah di Linux/Mac: `./translator/setup-translator.sh` (sekali saja).
 3. Di jendela hitam akan muncul alamat, misalnya `http://192.168.1.10:3000`. Buka alamat itu di browser komputer/HP lain yang tersambung ke Wi-Fi yang sama. Alamat ini juga terlihat di bawah tab ⚙️ 管理.
 4. Jangan tutup jendela server selama aplikasi dipakai.
@@ -100,8 +102,30 @@ Ringkasnya:
 > Jika komputer lain tidak bisa membuka, izinkan Node.js di Windows Firewall (jaringan Private).
 > Sebaiknya atur IP komputer server menjadi tetap (static IP) di router agar alamat tidak berubah.
 
-## Data
-Semua data ada di folder **`data/`** (satu subfolder per unit di `data/units/`). Untuk backup atau pindah komputer, cukup salin folder `data/`.
+## Data (SQLite)
+Semua data ada di folder **`data/`**, dalam database **SQLite** yang sudah ada di dalam Node.js 22.13 ke atas (`node:sqlite`). Jadi **tetap tidak perlu `npm install` dan tidak perlu internet**.
+
+| File | Isi |
+|---|---|
+| `data/units/<id>/kaigo.db` | catatan, pasien, agenda, dan pengaturan satu unit (tabel `patients`, `notes`, `events`, `settings`, `meta`) |
+| `data/units/<id>/uploads/` | foto dan video unit itu |
+| `data/nurse/kaigo.db` | halaman perawat (tabel `cares`, `bowel`, `people`, `settings`, `meta`) |
+| `data/system.db` | akun login dan sesi (tabel `accounts`, `sessions`) |
+| `…/backups/kaigo-YYYY-MM-DD.db`, `data/backups/system-YYYY-MM-DD.db` | backup harian otomatis, 30 hari |
+
+Selama server berjalan ada juga file `*.db-wal` dan `*.db-shm`. File itu bagian dari database, jangan dihapus.
+
+Cara kerjanya:
+- Setiap unit tetap punya **file database sendiri**, jadi catatan unit tidak tercampur.
+- Setiap penyimpanan adalah satu transaksi SQLite (mode WAL, `synchronous=FULL`): kalau listrik mati di tengah penyimpanan, data kembali ke keadaan terakhir yang utuh. Hanya baris yang berubah yang ditulis.
+- Kalau sebuah database rusak, server menyimpannya sebagai `….broken-…` dan memulihkan dari backup terbaru secara otomatis.
+- Saat server ditutup (Ctrl+C / tutup jendela / `systemctl stop`), database ditutup dengan rapi.
+- Isi database bisa dilihat dengan aplikasi gratis **DB Browser for SQLite**. Sebaiknya buka salinan dari folder `backups`, bukan file yang sedang dipakai server.
+- Uji beban: 100 pengguna sekaligus di 8 unit (total 64.000 catatan, menulis ±100 catatan per menit) berjalan tanpa error, dengan respons umumnya 1–2 ms.
+
+**Pindah dari versi lama (JSON):** cukup timpa file aplikasi (folder `data/` jangan diubah) dan jalankan server. Saat pertama kali jalan, setiap `db.json`, `accounts.json`, dan `sessions.json` dipindahkan otomatis ke SQLite, lalu diberi akhiran `.migrated-TANGGAL` sebagai cadangan (boleh dihapus setelah semua dicek aman).
+
+Untuk backup manual atau pindah komputer: **tutup server dulu**, lalu salin seluruh folder `data/`. Di Linux/Raspberry Pi, `backup.sh` bisa membuat backup walaupun server sedang berjalan.
 
 Port, lokasi data, dan jumlah slot bisa diganti: `PORT=8080 DATA_DIR=D:\kaigo-data SLOTS=12 node server.js`.
 

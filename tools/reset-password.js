@@ -6,14 +6,22 @@
 const fs = require('fs');
 const path = require('path');
 const { hashPassword, MIN_PASSWORD } = require('../lib/auth');
+const { openDatabase, nodeSupported } = require('../lib/sqlite-db');
+const { SYSTEM } = require('../lib/schemas');
 
+if (!nodeSupported()) {
+  console.log(`✗ Node.js ${process.versions.node} は古すぎます。22.13 以上を入れてください。`);
+  process.exit(1);
+}
 const dataDir = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-const file = path.join(dataDir, 'accounts.json');
+const file = path.join(dataDir, 'system.db');
 if (!fs.existsSync(file)) {
   console.log(`✗ ${file} がありません。先にサーバーを1回起動してください。`);
   process.exit(1);
 }
-const accounts = JSON.parse(fs.readFileSync(file, 'utf8'));
+const database = openDatabase({ file, backupDir: path.join(dataDir, 'backups'), backupPrefix: 'system', label: 'login', schema: SYSTEM });
+const accounts = database.data.accounts || [];
+const sessions = database.data.sessions || {};
 const [id, pw] = process.argv.slice(2);
 if (!id) {
   console.log('アカウント（ID：名前）');
@@ -32,12 +40,8 @@ if (next.length < MIN_PASSWORD) {
   process.exit(1);
 }
 Object.assign(a, hashPassword(next), { mustChange: true });
-fs.writeFileSync(file, JSON.stringify(accounts, null, 1));
 // その人のログインを、全部の端末で切る
-const sfile = path.join(dataDir, 'sessions.json');
-try {
-  const s = JSON.parse(fs.readFileSync(sfile, 'utf8'));
-  for (const k of Object.keys(s)) if (s[k].id === a.id) delete s[k];
-  fs.writeFileSync(sfile, JSON.stringify(s, null, 1));
-} catch {}
+for (const k of Object.keys(sessions)) if (sessions[k].id === a.id) delete sessions[k];
+database.save({ accounts, sessions });
+database.close();
 console.log(`✓ ${a.id}（${a.name}）のパスワードを「${next}」にしました。ログインしたら、自分で変えてください。`);
