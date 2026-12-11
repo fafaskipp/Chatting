@@ -90,11 +90,13 @@ Hanya untuk akun **nurse** dan **care** (akun unit diarahkan kembali ke unitnya;
 
 👉 **Panduan lengkap langkah demi langkah untuk Windows: [SETUP-WINDOWS.md](SETUP-WINDOWS.md)** (termasuk `setup-windows.bat` untuk firewall, jalan otomatis, dan shortcut Desktop).
 
-🍓 **Raspberry Pi 4/5 sebagai server: [SETUP-RASPBERRY-PI.md](SETUP-RASPBERRY-PI.md)** (`sudo bash setup-raspi.sh` memasang Node.js dan membuat server jalan otomatis saat Pi menyala; `backup.sh` untuk backup ke flashdisk).
+🐧 **Linux (Ubuntu, Debian, Linux Mint, dll.) sebagai server: [SETUP-LINUX.md](SETUP-LINUX.md)**. `sudo bash setup-linux.sh` memasang Node.js LTS dan membuat server jalan otomatis saat komputer menyala (systemd); `backup.sh` untuk backup ke flashdisk.
+
+🍓 **Raspberry Pi 4/5 sebagai server: [SETUP-RASPBERRY-PI.md](SETUP-RASPBERRY-PI.md)** (skrip pemasangannya sama: `sudo bash setup-linux.sh`).
 
 Ringkasnya:
 1. Instal **Node.js** (versi **22.13 ke atas**, pilih LTS terbaru) dari https://nodejs.org/ di komputer server. Setelah itu tidak perlu internet, dan tidak perlu `npm install`.
-2. Windows: klik dua kali **`start.bat`**. Mac/Linux: jalankan `./start.sh`. Penerjemah di Linux/Mac: `./translator/setup-translator.sh` (sekali saja).
+2. Windows: klik dua kali **`start.bat`**. Linux: `sudo bash setup-linux.sh` (jalan otomatis; lihat SETUP-LINUX.md), atau `./start.sh` untuk mencoba. Mac: `./start.sh`. Penerjemah di Linux/Mac: `./translator/setup-translator.sh` (sekali saja).
 3. Di jendela hitam akan muncul alamat, misalnya `http://192.168.1.10:3000`. Buka alamat itu di browser komputer/HP lain yang tersambung ke Wi-Fi yang sama. Alamat ini juga terlihat di bawah tab ⚙️ 管理.
 4. Jangan tutup jendela server selama aplikasi dipakai.
 5. Agar server otomatis jalan setelah komputer restart (komputer 24 jam): tekan `Win + R`, ketik `shell:startup`, lalu taruh shortcut `start.bat` di folder yang terbuka.

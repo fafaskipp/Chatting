@@ -92,7 +92,7 @@ Di PC yang punya internet:
 
 ```
 cd ~/KaigoNikki
-sudo bash setup-raspi.sh
+sudo bash setup-linux.sh
 ```
 
 Skrip ini:
@@ -129,10 +129,10 @@ Buka alamat dari Langkah 5 di browser perangkat yang tersambung ke Wi-Fi fasilit
    sudo systemctl stop kaigo-nikki
    mv ~/KaigoNikki/data ~/KaigoNikki/data-kosong
    cp -r /mnt/usb/data ~/KaigoNikki/data
-   cd ~/KaigoNikki && sudo bash setup-raspi.sh
+   cd ~/KaigoNikki && sudo bash setup-linux.sh
    ```
    (Kalau ada `units.json` dari PC lama, salin juga: `cp /mnt/usb/units.json ~/KaigoNikki/`.)
-   `setup-raspi.sh` membetulkan pemilik file lalu menyalakan server lagi.
+   `setup-linux.sh` membetulkan pemilik file lalu menyalakan server lagi.
 4. Kalau data dari versi lama masih berupa JSON (`db.json`, `accounts.json`), data itu dipindahkan otomatis ke SQLite saat server menyala. Password lama tetap berlaku.
 5. Cek di browser bahwa catatan, pasien, dan halaman perawat sudah muncul, lalu hapus folder `data-kosong`.
 
@@ -174,7 +174,7 @@ find . -name '*.db-wal' -o -name '*.db-shm' | xargs -r rm -f
 cp -r /mnt/usb/kaigo-backup-TANGGAL-JAM/. ~/KaigoNikki/data/
 mv ~/KaigoNikki/data/units.json ~/KaigoNikki/units.json
 cp -r /mnt/usb/kaigo-uploads/. ~/KaigoNikki/data/
-cd ~/KaigoNikki && sudo bash setup-raspi.sh
+cd ~/KaigoNikki && sudo bash setup-linux.sh
 ```
 
 **Memulihkan satu unit saja** (misalnya `momo`) dari backup harian otomatis:
@@ -198,7 +198,7 @@ unzip -q kaigo.zip
 cp -r Chatting-kaigo-multi-unit/. KaigoNikki/
 cp units.json.bak KaigoNikki/units.json
 rm -rf kaigo.zip Chatting-kaigo-multi-unit
-cd ~/KaigoNikki && sudo bash setup-raspi.sh
+cd ~/KaigoNikki && sudo bash setup-linux.sh
 ```
 
 Folder `data` tidak ikut tertimpa, karena ZIP tidak berisi folder `data`. `units.json` (daftar unit) disimpan dulu lalu dikembalikan, supaya pengaturan unit tidak kembali ke bawaan. Sebaiknya backup ke flashdisk dulu sebelum update.
@@ -222,7 +222,7 @@ sudo systemctl restart kaigo-nikki
 
 ## Pengaturan
 
-File `/etc/default/kaigo-nikki` berisi port, jumlah slot pasien, lokasi data, dan terjemahan. Setelah mengubahnya: `sudo systemctl restart kaigo-nikki`. Kalau port diubah, jalankan juga `sudo bash setup-raspi.sh` lagi.
+File `/etc/default/kaigo-nikki` berisi port, jumlah slot pasien, lokasi data, dan terjemahan. Setelah mengubahnya: `sudo systemctl restart kaigo-nikki`. Kalau port diubah, jalankan juga `sudo bash setup-linux.sh` lagi.
 
 ## Mematikan Pi dengan aman
 
@@ -245,7 +245,7 @@ Tunggu sampai lampu hijau berhenti berkedip, baru cabut listrik. **Jangan langsu
 | `vcgencmd measure_temp` | Suhu CPU (sebaiknya di bawah 70°C) |
 | `df -h /` | Sisa ruang SSD |
 | `node tools/reset-password.js care` | Kembalikan password akun `care` ke password awal (jalankan di folder aplikasi; server boleh tetap menyala) |
-| `sudo bash setup-raspi.sh --uninstall` | Hapus layanan otomatis (data tidak dihapus) |
+| `sudo bash setup-linux.sh --uninstall` | Hapus layanan otomatis (data tidak dihapus) |
 
 ## Kalau ada masalah
 
@@ -254,10 +254,10 @@ Tunggu sampai lampu hijau berhenti berkedip, baru cabut listrik. **Jangan langsu
 | HP/iPad tidak bisa membuka alamat | Pastikan HP tersambung ke Wi-Fi fasilitas yang sama dan kabel LAN Pi terpasang. Cek alamat dengan `hostname -I`. Cek server dengan `systemctl status kaigo-nikki`. |
 | `systemctl status` menunjukkan *failed* | Lihat penyebabnya: `journalctl -u kaigo-nikki -n 50 --no-pager`. Foto layar dan kirimkan. |
 | "Port 3000 sudah dipakai" di log | Ada server lain yang memakai port itu, misalnya `./start.sh` yang dijalankan manual. Tutup yang manual; layanan otomatis sudah cukup. |
-| "Versi Node.js terlalu lama" | Jalankan lagi `sudo bash setup-raspi.sh`; Node.js baru akan dipasang. |
+| "Versi Node.js terlalu lama" | Jalankan lagi `sudo bash setup-linux.sh`; Node.js baru akan dipasang. |
 | Pi sering restart sendiri / ikon petir di layar | Adaptor listrik kurang kuat. Pakai adaptor resmi 5V 3A. |
 | Aplikasi terasa lambat | Cek suhu (`vcgencmd measure_temp`). Kalau di atas 80°C, pakai casing dengan kipas. Kalau terjemahan aktif dan catatannya banyak, pertimbangkan mematikan terjemahan. |
-| `Permission denied` saat menjalankan skrip | Jalankan dengan `bash`, misalnya `sudo bash setup-raspi.sh` (file yang disalin dari Windows kadang kehilangan izin eksekusi). |
+| `Permission denied` saat menjalankan skrip | Jalankan dengan `bash`, misalnya `sudo bash setup-linux.sh` (file yang disalin dari Windows kadang kehilangan izin eksekusi). |
 | `database rusak` di log | Server otomatis memulihkan database itu dari backup harian terbarunya. Cek datanya di browser. Kalau ada yang hilang, pulihkan dari backup flashdisk. |
 | Lupa password (termasuk `care`) | Di Pi: `cd ~/KaigoNikki && node tools/reset-password.js care` → password kembali sama dengan ID. Jalankan **tanpa** `sudo`. |
-| Server gagal jalan setelah menjalankan perintah dengan `sudo` (`permission denied` / `readonly database` di log) | Jalankan `cd ~/KaigoNikki && sudo bash setup-raspi.sh` untuk membetulkan pemilik file. |
+| Server gagal jalan setelah menjalankan perintah dengan `sudo` (`permission denied` / `readonly database` di log) | Jalankan `cd ~/KaigoNikki && sudo bash setup-linux.sh` untuk membetulkan pemilik file. |

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Kaigo Nikki — pasang penerjemah offline di Linux / Raspberry Pi (versi Linux dari setup-translator.bat)
 #   cd translator && ./setup-translator.sh      (JANGAN pakai sudo)
-# Butuh: Python 3.10–3.13 dan paket python3-venv. Internet ±600 MB sekali saja,
+# Butuh: Python 3.10–3.15 dan paket python3-venv. Internet ±600 MB sekali saja,
 # kecuali folder wheels dan model sudah dibawa dari komputer lain (lihat make-offline-bundle.sh).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -18,13 +18,13 @@ echo "  Folder: $PWD"
 
 # ---------- 1. Python ----------
 PY=""
-for c in python3.13 python3.12 python3.11 python3.10 python3; do
-  if command -v "$c" > /dev/null && "$c" -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 13) else 1)' 2> /dev/null; then
+for c in python3.13 python3.12 python3.11 python3.10 python3.14 python3.15 python3; do
+  if command -v "$c" > /dev/null && "$c" -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 15) else 1)' 2> /dev/null; then
     PY="$c"
     break
   fi
 done
-[ -n "$PY" ] || die "Python 3.10 - 3.13 tidak ditemukan. Pasang dengan:  sudo apt install python3 python3-venv"
+[ -n "$PY" ] || die "Python 3.10 - 3.15 tidak ditemukan. Pasang dengan:  sudo apt install python3 python3-venv"
 echo "  Python yang dipakai: $("$PY" --version)"
 
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2> /dev/null || echo 0)
