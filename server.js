@@ -42,6 +42,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -392,7 +393,7 @@ const server = http.createServer(async (req, res) => {
     req.me = me;
     const isApi = p.startsWith('/api/') || /^\/u\/[^/]+\/(api|uploads)\//.test(p);
     // 画面の部品（.js / .css / 辞書）は記録を含まないので、ログイン前でも読める。記録・写真・画面そのものは読めない
-    const isAsset = !isApi && /\.(js|css|gz|txt|md|svg|png|ico)$/.test(p) && !p.includes('/uploads/');
+    const isAsset = !isApi && /\.(js|css|gz|txt|md|svg|png|ico|woff2)$/.test(p) && !p.includes('/uploads/');
     if (!me && !isAsset && p !== '/login.html') {
       if (isApi) return sendJson(res, 401, { error: 'ログインしてください', code: 'unauthorized' });
       res.writeHead(302, { Location: '/login.html', 'Cache-Control': 'no-store' });
@@ -471,7 +472,7 @@ function servePublic(req, res, rel, isRoot) {
   }
   const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!filePath.startsWith(PUBLIC_DIR + path.sep)) return sendJson(res, 403, { error: '禁止されています', code: 'forbidden' });
-  const longCache = rel.startsWith('/furigana/dict/');
+  const longCache = rel.startsWith('/furigana/dict/') || rel.endsWith('.woff2');
   return serveFile(req, res, filePath, { 'Cache-Control': longCache ? 'max-age=31536000, immutable' : 'no-cache' });
 }
 

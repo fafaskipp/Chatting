@@ -254,6 +254,7 @@ Tutup dengan `Ctrl + C`. Jangan jalankan bersamaan dengan layanan `kaigo-nikki`,
 
 | Masalah | Solusi |
 |---|---|
+| Ikon menu (📅 👤 ⚙️ …) tidak muncul / berupa kotak di browser Pi atau Linux | Versi ini sudah membawa font emoji sendiri, jadi cukup **update aplikasi** lalu muat ulang halaman (Ctrl+Shift+R). Agar emoji di seluruh sistem juga tampil, pasang font: `sudo apt install -y fonts-noto-color-emoji fonts-noto-cjk`, lalu tutup dan buka lagi browsernya. |
 | HP/iPad tidak bisa membuka alamat | Pastikan jaringannya sama. Cek alamat dengan `hostname -I` dan server dengan `systemctl status kaigo-nikki`. Kalau memakai firewall selain ufw/firewalld, buka port 3000/TCP secara manual. |
 | `systemctl status` menunjukkan *failed* | Lihat penyebabnya: `journalctl -u kaigo-nikki -n 50 --no-pager`. Foto layar dan kirimkan. |
 | "Port 3000 sudah dipakai" di log | Ada server lain di port itu, misalnya `./start.sh` yang dijalankan manual. Tutup yang manual, atau ganti `PORT` di `/etc/default/kaigo-nikki`. |

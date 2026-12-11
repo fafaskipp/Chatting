@@ -86,6 +86,11 @@ Hanya untuk akun **nurse** dan **care** (akun unit diarahkan kembali ke unitnya;
 - Data disimpan terpisah di `data/nurse/` (`kaigo.db` SQLite, `uploads/` untuk foto, `backups/` 30 hari). Foto yang dipilih lalu dibatalkan dihapus otomatis setelah 1 hari. Data perawat tidak terhapus kalau penghuni dihapus dari unit, tapi orang itu tidak tampil lagi.
 - Daftar otomatis diperbarui setiap 20 detik (tidak saat dialog terbuka atau sedang mengetik).
 
+## 😀 Ikon menu (emoji) di Raspberry Pi / Linux
+Ikon menu (📅 👤 ⚙️ …) adalah emoji. Raspberry Pi OS dan sebagian Linux tidak punya font emoji berwarna, jadi dulu ikonnya kosong atau berupa kotak. Sekarang aplikasi membawa font emoji kecil sendiri (`public/fonts/kaigo-emoji.woff2`, subset Noto Color Emoji, lisensi SIL OFL 1.1, ±70 KB) dan `public/emoji.js` memakainya **hanya** di perangkat yang tidak bisa menampilkan emoji berwarna; iPad, Windows, dan Android tetap memakai emoji bawaannya. Tanpa internet.
+- Kalau menambah emoji baru di layar: `python3 tools/build-emoji-font.py` (butuh `pip install fonttools brotli` dan file `NotoColorEmoji.ttf`).
+- Untuk mencoba: tambahkan `?emoji=bundled` (paksa font bawaan aplikasi), `?emoji=system` (paksa emoji perangkat), atau `?emoji=auto` (kembali otomatis) ke alamat. Pilihan diingat per perangkat.
+
 ## Cara memakai
 
 👉 **Panduan lengkap langkah demi langkah untuk Windows: [SETUP-WINDOWS.md](SETUP-WINDOWS.md)** (termasuk `setup-windows.bat` untuk firewall, jalan otomatis, dan shortcut Desktop).

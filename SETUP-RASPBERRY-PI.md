@@ -251,6 +251,7 @@ Tunggu sampai lampu hijau berhenti berkedip, baru cabut listrik. **Jangan langsu
 
 | Masalah | Solusi |
 |---|---|
+| Ikon menu (📅 👤 ⚙️ …) tidak muncul / berupa kotak di browser Pi atau Linux | Versi ini sudah membawa font emoji sendiri, jadi cukup **update aplikasi** lalu muat ulang halaman (Ctrl+Shift+R). Agar emoji di seluruh sistem juga tampil, pasang font: `sudo apt install -y fonts-noto-color-emoji fonts-noto-cjk`, lalu tutup dan buka lagi browsernya. |
 | HP/iPad tidak bisa membuka alamat | Pastikan HP tersambung ke Wi-Fi fasilitas yang sama dan kabel LAN Pi terpasang. Cek alamat dengan `hostname -I`. Cek server dengan `systemctl status kaigo-nikki`. |
 | `systemctl status` menunjukkan *failed* | Lihat penyebabnya: `journalctl -u kaigo-nikki -n 50 --no-pager`. Foto layar dan kirimkan. |
 | "Port 3000 sudah dipakai" di log | Ada server lain yang memakai port itu, misalnya `./start.sh` yang dijalankan manual. Tutup yang manual; layanan otomatis sudah cukup. |
