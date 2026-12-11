@@ -266,7 +266,6 @@
   'server.trOn': '🌐 自動翻訳：使えます',
   'server.trStarting': '🌐 自動翻訳：準備中…',
   'server.trOff': '🌐 自動翻訳：入っていません（日本語のみ）',
-  'server.db': '🗄 データベース：SQLite {sqlite}（{size} MB）・Node.js {node}',
 
   // ゴミ箱
   'trash.hint': '消したものはここに入ります。「↩️ 元に戻す」で戻せます。<br>ゴミ箱の中身は <b>{n}日後に自動で完全に消えます</b>。',

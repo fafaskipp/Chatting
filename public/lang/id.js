@@ -252,7 +252,6 @@
   'server.trOn': '🌐 Terjemahan otomatis: aktif',
   'server.trStarting': '🌐 Terjemahan otomatis: sedang disiapkan…',
   'server.trOff': '🌐 Terjemahan otomatis: belum dipasang (hanya bahasa Jepang)',
-  'server.db': '🗄 Database: SQLite {sqlite} ({size} MB) · Node.js {node}',
 
   'trash.hint': 'Yang dihapus masuk ke sini. Tekan “↩️ Kembalikan” untuk mengembalikannya.<br>Isi tempat sampah <b>terhapus permanen otomatis setelah {n} hari</b>.',
   'trash.empty': 'Tempat sampah kosong.',

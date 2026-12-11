@@ -1,2 +1,2 @@
-# Skrip Linux/Raspberry Pi harus memakai akhir baris LF
-*.sh text eol=lf
+# Windows のバッチファイルは CRLF のまま（LF だと cmd.exe が読みまちがえることがある）
+*.bat -text
