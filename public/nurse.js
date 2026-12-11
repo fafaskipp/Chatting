@@ -18,6 +18,7 @@
     tab: 'check',
     board: null,
     cat: '', // チェックリストの分類（空＝すべて）
+    checkUnit: '', // チェックリストのユニット（空＝全ユニット）
     memos: null,
     memoUnit: '',
     history: null,
@@ -250,37 +251,49 @@
   function checkView() {
     const b = state.board;
     const cats = b.categories.task;
-    // 分類ごとの「まだの数」
-    const left = (cat) => b.tasks.filter((t) => (!cat || t.category === cat) && !t.done).length;
-    const total = (cat) => b.tasks.filter((t) => !cat || t.category === cat).length;
-    const chip = (cat, label) => {
-      const n = left(cat);
-      const badge = n ? `<span class="np-badge">${n}</span>` : total(cat) ? '<span class="np-badge ok">✓</span>' : '';
-      return `<button type="button" data-cat="${esc(cat)}" aria-pressed="${state.cat === cat}">${esc(label)}${badge}</button>`;
+    if (state.checkUnit && !b.units.some((u) => u.id === state.checkUnit)) state.checkUnit = '';
+    const inUnit = b.tasks.filter((t) => !state.checkUnit || t.unit === state.checkUnit);
+    // ユニットごと・分類ごとの「まだの数」（まだ 0 で作業があれば ✓）
+    const badge = (list) => {
+      const n = list.filter((t) => !t.done).length;
+      return n ? `<span class="np-badge">${n}</span>` : list.length ? '<span class="np-badge ok">✓</span>' : '';
     };
-    const filter = `<div class="np-filter" role="group" aria-label="分類">${chip('', 'すべて')}${cats.map((c) => chip(c, c)).join('')}${[...new Set(b.tasks.map((t) => t.category))]
-      .filter((c) => !cats.includes(c))
-      .map((c) => chip(c, c))
+    const unitsBar = `<p class="np-flabel">ユニット</p><div class="np-filter units" role="group" aria-label="ユニット">${[{ id: '', name: '全ユニット', color: '' }, ...b.units]
+      .map(
+        (u) =>
+          `<button type="button" data-cunit="${esc(u.id)}" aria-pressed="${state.checkUnit === u.id}" ${u.color ? `style="--c:${esc(u.color)}"` : ''}>${esc(u.name)}${badge(b.tasks.filter((t) => !u.id || t.unit === u.id))}</button>`
+      )
       .join('')}</div>`;
-    const tasks = b.tasks.filter((t) => !state.cat || t.category === state.cat);
+    const allCats = [...cats, ...[...new Set(b.tasks.map((t) => t.category))].filter((c) => !cats.includes(c))];
+    const catsBar = `<p class="np-flabel">分類</p><div class="np-filter" role="group" aria-label="分類">${[['', 'すべて'], ...allCats.map((c) => [c, c])]
+      .map(([cat, label]) => `<button type="button" data-cat="${esc(cat)}" aria-pressed="${state.cat === cat}">${esc(label)}${badge(inUnit.filter((t) => !cat || t.category === cat))}</button>`)
+      .join('')}</div>`;
+    const tasks = inUnit.filter((t) => !state.cat || t.category === state.cat);
     const byPerson = new Map();
     for (const t of tasks) {
       const k = `${t.unit}:${t.patientId}`;
       if (!byPerson.has(k)) byPerson.set(k, []);
       byPerson.get(k).push(t);
     }
-    const cards = b.residents
+    // 並べ方：時間をすぎた未実施 → 未実施 → 実施済み（同じなら締め切りの早い順）
+    const rank = (t) => (t.done ? 2 : t.overdue ? 0 : 1);
+    const people = b.residents
       .filter((r) => byPerson.has(`${r.unit}:${r.patientId}`))
-      .map((r) => {
-        const list = byPerson.get(`${r.unit}:${r.patientId}`).sort((a, b2) => a.deadline.localeCompare(b2.deadline));
-        const late = list.some((t) => t.overdue);
-        return `<article class="np-card ${late ? 'late' : ''}">
-          <div class="np-chead">${personHead(r)}<button type="button" class="btn sub np-add" data-addtask="${esc(r.unit)}|${esc(r.patientId)}">＋ 作業を追加</button></div>
-          ${list.map(taskRow).join('')}
-        </article>`;
+      .map((r, i) => {
+        const list = byPerson.get(`${r.unit}:${r.patientId}`).sort((x, y) => rank(x) - rank(y) || x.deadline.localeCompare(y.deadline));
+        return { r, list, i, rank: Math.min(...list.map(rank)) };
       })
-      .join('');
-    return filter + (cards || `<p class="np-empty">${state.cat ? `「${esc(state.cat)}」の作業はありません` : '作業はありません。右下の ＋ から追加できます'}</p>`);
+      .sort((x, y) => x.rank - y.rank || x.i - y.i);
+    const card = ({ r, list, rank: rk }) => `<article class="np-card ${rk === 0 ? 'late' : ''} ${rk === 2 ? 'alldone' : ''}">
+        <div class="np-chead">${personHead(r)}<button type="button" class="btn sub np-add" data-addtask="${esc(r.unit)}|${esc(r.patientId)}">＋ 作業を追加</button></div>
+        ${list.map(taskRow).join('')}
+      </article>`;
+    const open = people.filter((p) => p.rank < 2);
+    const finished = people.filter((p) => p.rank === 2);
+    let cards = open.map(card).join('');
+    if (finished.length) cards += `<p class="np-section">✓ 今日の作業が終わった人（${finished.length}人）</p>` + finished.map(card).join('');
+    const empty = state.cat || state.checkUnit ? 'この条件の作業はありません' : '作業はありません。右下の ＋ から追加できます';
+    return unitsBar + catsBar + (cards || `<p class="np-empty">${empty}</p>`);
   }
 
   // ---------- メモ ----------
@@ -636,7 +649,14 @@
       render();
       return loadTab();
     }
-    if (el.id === 'np-fab') return state.tab === 'memo' ? openMemoForm() : openTaskForm(null, null);
+    if (el.id === 'np-fab') return state.tab === 'memo' ? openMemoForm() : openTaskForm(null, state.checkUnit ? { unit: state.checkUnit } : null);
+    if (d.cunit !== undefined) {
+      state.checkUnit = d.cunit;
+      try {
+        localStorage.setItem('kaigo-nurse-unit', d.cunit);
+      } catch {}
+      return render();
+    }
     if (d.cat !== undefined) {
       state.cat = d.cat;
       return render();
@@ -813,6 +833,7 @@
   try {
     const saved = localStorage.getItem('kaigo-nurse-tab');
     if (TABS[saved]) state.tab = saved;
+    state.checkUnit = localStorage.getItem('kaigo-nurse-unit') || '';
   } catch {}
   render();
   (async () => {
