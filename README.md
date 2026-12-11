@@ -10,7 +10,7 @@ Membuka aplikasi selalu ke **halaman login**: pilih tombol akun, lalu ketik pass
 | Akun | ID | Password awal | Setelah login |
 |---|---|---|---|
 | 8 unit | `momo` `ume` `kaki` `biwa` `nashi` `yuzu` `mikan` `ringo` | sama dengan ID | langsung ke catatan unitnya |
-| Nurse (看護師) | `nurse` | `nurse` | halaman semua unit |
+| Nurse (看護師) | `nurse` | `nurse` | halaman semua unit + 🩺 看護師ページ |
 | Care manager (ケアマネジャー, admin) | `care` | `care` | halaman semua unit |
 
 **Password awal mudah ditebak — gantilah.** Aplikasi menampilkan pengingat kuning sampai diganti (minimal 4 karakter).
@@ -75,16 +75,24 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - Menu tab memakai nama pendek dengan ikon, sama di semua ukuran layar. Di HP, menu pindah ke bawah layar agar mudah dijangkau jempol.
 
 ## 🩺 Halaman perawat (`/nurse.html`)
-Hanya untuk akun **nurse** dan **care** (akun unit diarahkan kembali ke unitnya; API juga menolak dengan 403). Dibuka dari tombol biru **🩺 看護のページ** di home. Dirancang untuk HP/tablet supaya perawat tidak perlu membawa kertas daftar 80 orang.
+Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya sendiri; API menolak dengan 403). Dibuka dari tombol biru **🩺 看護師ページ** di home nurse. Tulisan di layar hanya bahasa Jepang, huruf besar, tombol minimal 44px. Data perawat **hanya** ada di `data/nurse/` dan tidak terlihat oleh unit. Ini catatan internal/pengingat perawat — catatan resmi BAB dan obat tidak disimpan di sini.
 
-- **✍️ 記入者** — akun nurse dipakai bersama, jadi setiap simpan mencatat nama orangnya. Nama diingat per perangkat dan bisa diisi juga dari dalam dialog.
-- **📋 今日やること** — daftar tugas hari ini untuk semua unit (bisa disaring per unit atau dicari nama/furigana/kamar). **Satu orang = satu kartu**: semua perawatan orang itu dan tindakan BAB-nya ada di kartu yang sama. Tekan ⬜ → 「✅ 実施した」 (satu ketukan cukup), atau tambahkan kondisi 😊 membaik / ➖ tetap / ⚠️ memburuk, catatan, dan foto. Perawatan beberapa kali sehari menampilkan hitungan (mis. 1/3). Yang sudah selesai disembunyikan; 「終わったものも見る」 untuk melihatnya.
-- **🩹 Perawatan (処置)** — nama, cara/obat/lokasi (tampil setiap hari), jadwal: 毎日 / tiap N hari / hari tertentu / 必要時 (hanya bila perlu, tidak masuk daftar hari ini), berapa kali sehari, tanggal mulai, tanggal evaluasi (badge 🔎 saat tiba). Saat sembuh/dihentikan/rawat inap → **🏁 終える**: hilang dari daftar hari ini, riwayat dan fotonya tetap ada di「終わった処置」dan bisa dibuka lagi (↩️). 「🗑 まちがいなので消す」 hanya untuk salah input. Catatan pelaksanaan hari ini bisa dibatalkan (✕).
-- **💩 BAB** — 「💩 出た」 (banyak/normal/sedikit) dan「💊 下剤などをした」. Aplikasi menghitung **hari ke-berapa tanpa BAB** sejak BAB terakhir (hari setelahnya = hari ke-1). **Aturan sembelit diisi per orang** di kartunya (satu baris `hari: tindakan`) sesuai instruksi dokter, lalu tindakan hari itu muncul di daftar. Orang yang belum punya aturan tetap dihitung harinya, dan mulai hari ke-2 muncul dengan tanda「⚠️ 便秘時の指示が未登録」+ tombol「📝 指示を入れる」. Tab ⚙️ berisi **template** (pola yang sering dipakai) yang bisa disalin ke orang dengan satu tombol — template tidak pernah dipakai otomatis. Template contoh wajib disesuaikan dengan instruksi dokter/perawat.
-- **👥 全員** — 80 orang per unit dengan ringkasan (jumlah perawatan, tugas, hari ke- BAB, memo). Tekan nama → kartu orang itu: 📝 memo perawat (penyakit, alergi, perhatian), memo unit (hanya dibaca), perawatan berjalan + riwayat, BAB, perawatan yang sudah selesai.
-- **🎤 Suara** — tidak ada fitur rekam khusus: pakai tombol mikrofon di keyboard HP/tablet (iPhone/Android). Browser tidak mengizinkan mikrofon langsung di halaman `http://` LAN, jadi keyboard adalah cara yang paling pasti. Tergantung perangkat, input suara bisa butuh internet.
-- Data disimpan terpisah di `data/nurse/` (`kaigo.db` SQLite, `uploads/` untuk foto, `backups/` 30 hari). Foto yang dipilih lalu dibatalkan dihapus otomatis setelah 1 hari. Data perawat tidak terhapus kalau penghuni dihapus dari unit, tapi orang itu tidak tampil lagi.
-- Daftar otomatis diperbarui setiap 20 detik (tidak saat dialog terbuka atau sedang mengetik).
+- **Header**: judul sesuai tab + kolom **記入者**. Nama diketik sekali, dipakai untuk semua input, disimpan di perangkat, dan otomatis dikosongkan pada jam di `nurse.json` (awal: 07:00 dan 20:00). Kalau kosong muncul tanda merah **未入力** dan penyimpanan ditolak.
+- **✅ チェックリスト**: filter 分類 (すべて + semua kategori) dengan jumlah tugas yang belum selesai (bulatan merah) atau ✓ hijau. Satu kartu per penghuni dengan tombol「＋ 作業を追加」. Tiap tugas: lingkaran selesai (1 kali tekan → 「実施済 HH:MM・nama」; **membatalkan harus tekan 2 kali**), kategori, waktu, isi, status, ✏️. Status selesai kembali kosong setiap hari, tugas tetap ada sampai diakhiri. Tugas yang lewat batas waktu dan belum selesai → kartu berbingkai merah. Tugas 処置 punya deretan foto (3 terakhir + tanggal) dan tombol 📷 untuk menambah foto kapan saja. Tombol ＋ melayang di kanan bawah.
+- **Form tugas** (dari bawah): unit (8 tombol) → penghuni → 分類 (処置・薬・排便・その他, bisa「＋ 分類を追加」; nama yang mirip ditampilkan supaya tidak dobel, dipakai bersama semua perangkat) → isi + 📷 → waktu (朝/昼/夕/時間指定/就寝前) → pengulangan (毎日（終了まで）/今日のみ/3日間/1週間). Perawatan di hari tertentu saja dibuat dengan 今日のみ pada hari itu. Obat 3 kali sehari = 3 tugas. Saat edit ada「作業を終了して履歴へ移す」: **治癒で終了 / 中止で終了** (tekan 2 kali). Tugas yang periodenya habis otomatis pindah ke 履歴 dengan alasan **期間終了**. Tugas tidak pernah dihapus.
+- **📝 メモ**: filter unit (geser ke samping) dengan jumlah memo. Satu kartu per penghuni: memo terbaru (最新) + jumlah, 「もっと見る（N件）」/「閉じる」. Jenis memo: 転倒・皮膚・体調・お風呂・その他 + bisa ditambah. Memo **bisa diedit, tidak bisa dihapus**.
+- **📜 履歴**: hanya dilihat. Satu kotak per masa perawatan: tanggal mulai 〜 selesai, alasan (治癒 hijau, 中止/期間終了 abu-abu), kategori, isi, semua foto, 終了者.
+- **Batas waktu**: 朝 10:00, 昼 13:00, 夕 18:00, 就寝前 21:00, jam tertentu memakai jamnya sendiri. Diubah di `nurse.json` (lalu restart server).
+- **Audit**: setiap tambah, edit, akhiri, batalkan selesai, tambah foto, tambah kategori, dan edit memo dicatat di tabel `audit_log` (siapa, kapan, isi sebelum/sesudah).
+- **Data**: `data/nurse/kaigo.db` (SQLite) — tabel `tasks`, `memos`, `categories`, `task_done` (catatan selesai harian, hanya ditambah; pembatalan diberi tanda `undone_at`), `audit_log`. Tanggal disimpan `YYYY-MM-DD HH:mm` (jam fasilitas), di layar tampil MM/DD (tahun hanya kalau berbeda). Foto di `data/nurse/uploads/` (dikompres di HP sebelum dikirim). Sebelum bentuk tabel berubah, database otomatis di-backup ke `backups/kaigo-before-v<versi>-<tanggal>.db`.
+- **Versi lama halaman perawat** (hitungan BAB, aturan sembelit, dll.) sudah diganti. Saat server versi ini pertama kali jalan, data lamanya dipindahkan ke `data/nurse/archive-old-page-<tanggal>/` (tidak dipakai lagi; boleh dihapus manual kalau sudah yakin).
+- **Data demo (terpisah dari data asli)**: jalankan server demo di folder dan port lain, lalu isi:
+  ```
+  DATA_DIR=data-demo PORT=3001 node server.js        (Windows: set DATA_DIR=data-demo&& set PORT=3001&& node server.js)
+  node tools/seed-demo.js --url http://localhost:3001
+  node tools/seed-nurse-demo.js --url http://localhost:3001
+  ```
+  Teks demo diawali 【デモ】. Tool ini menolak port 3000 (server asli) kecuali dengan `--force`.
 
 ## 😀 Ikon menu (emoji) di Raspberry Pi / Linux
 Ikon menu (📅 👤 ⚙️ …) adalah emoji. Raspberry Pi OS dan sebagian Linux tidak punya font emoji berwarna, jadi dulu ikonnya kosong atau berupa kotak. Sekarang aplikasi membawa font emoji kecil sendiri (`public/fonts/kaigo-emoji.woff2`, subset Noto Color Emoji, lisensi SIL OFL 1.1, ±70 KB) dan `public/emoji.js` memakainya **hanya** di perangkat yang tidak bisa menampilkan emoji berwarna; iPad, Windows, dan Android tetap memakai emoji bawaannya. Tanpa internet.
@@ -116,7 +124,7 @@ Semua data ada di folder **`data/`**, dalam database **SQLite** yang sudah ada d
 |---|---|
 | `data/units/<id>/kaigo.db` | catatan, pasien, agenda, dan pengaturan satu unit (tabel `patients`, `notes`, `events`, `settings`, `meta`) |
 | `data/units/<id>/uploads/` | foto dan video unit itu |
-| `data/nurse/kaigo.db` | halaman perawat (tabel `cares`, `bowel`, `people`, `settings`, `meta`) |
+| `data/nurse/kaigo.db` | halaman perawat (tabel `tasks`, `memos`, `categories`, `task_done`, `audit_log`, `settings`, `meta`) |
 | `data/system.db` | akun login dan sesi (tabel `accounts`, `sessions`) |
 | `…/backups/kaigo-YYYY-MM-DD.db`, `data/backups/system-YYYY-MM-DD.db` | backup harian otomatis, 30 hari |
 

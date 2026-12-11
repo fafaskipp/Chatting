@@ -75,7 +75,7 @@ function render() {
     })
     .join('');
   // 看護のページ（全ユニットの処置・排便）への入り口
-  $('#nurse-link').innerHTML = staff
+  $('#nurse-link').innerHTML = me.role === 'nurse'
     ? `<a class="nurse-go" href="nurse.html"><span class="emoji" aria-hidden="true">🩺</span><span><b>${th('nurse.titlePlain')}</b><small>${th('nurse.homeLead')}</small></span><span aria-hidden="true">›</span></a>`
     : '';
   $('#staff').innerHTML = staff ? weekHtml() : '';

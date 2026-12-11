@@ -1,0 +1,9 @@
+{
+  "authorResetTimes": ["07:00", "20:00"],
+  "slots": {
+    "asa":  { "label": "朝",     "deadline": "10:00" },
+    "hiru": { "label": "昼",     "deadline": "13:00" },
+    "yu":   { "label": "夕",     "deadline": "18:00" },
+    "neru": { "label": "就寝前", "deadline": "21:00" }
+  }
+}

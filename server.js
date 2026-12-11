@@ -11,6 +11,7 @@ const { createStore, localDate } = require('./lib/store');
 const { createTranslator } = require('./lib/translator');
 const { createAuth } = require('./lib/auth');
 const { createNurse } = require('./lib/nurse');
+const { createNurseStorage } = require('./lib/nurse-storage');
 const { openDatabase, sqliteVersion, nodeSupported } = require('./lib/sqlite-db');
 const SCHEMAS = require('./lib/schemas');
 
@@ -19,6 +20,7 @@ const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const UNITS_FILE = process.env.UNITS_FILE || path.join(ROOT, 'units.json');
+const NURSE_CONFIG_FILE = process.env.NURSE_CONFIG_FILE || path.join(ROOT, 'nurse.json');
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100MB（短い動画まで）
 const TRASH_DAYS = 30; // ゴミ箱はこの日数で自動的に完全削除
 const MAX_JSON_BYTES = 1024 * 1024;
@@ -418,13 +420,13 @@ const server = http.createServer(async (req, res) => {
     // ユニットえらび（ホーム）用
     if (p === '/api/units' && req.method === 'GET') return sendJson(res, 200, unitList());
     if (p === '/api/overview' && req.method === 'GET') return sendJson(res, 200, overview(me));
-    // 看護のページ（看護師・ケアマネジャーだけ）：全ユニットの処置・排便・看護メモ
-    if (p === '/nurse.html' && me.role === 'unit') {
-      res.writeHead(302, { Location: `/u/${me.unit}/`, 'Cache-Control': 'no-store' });
+    // 看護師のページ（看護師アカウントだけ）：チェックリスト・メモ・履歴。データは data/nurse/ だけに入る
+    if (p === '/nurse.html' && me.role !== 'nurse') {
+      res.writeHead(302, { Location: me.role === 'unit' ? `/u/${me.unit}/` : '/', 'Cache-Control': 'no-store' });
       return res.end();
     }
     if (p.startsWith('/api/nurse/')) {
-      if (me.role !== 'nurse' && me.role !== 'care') return sendJson(res, 403, { error: 'この操作はできません', code: 'staffOnly' });
+      if (me.role !== 'nurse') return sendJson(res, 403, { error: '看護師のアカウントだけが使えます', code: 'nurseOnly' });
       if (p === '/api/nurse/upload' && req.method === 'POST') return receiveUpload(req, res, nurse.uploadDir, true);
       if (p.startsWith('/api/nurse/uploads/') && req.method === 'GET') {
         const file = path.basename(decodeURIComponent(p.slice('/api/nurse/uploads/'.length)));
@@ -489,7 +491,41 @@ function lanAddresses() {
 const unitConfigs = loadUnitConfigs();
 for (const cfg of unitConfigs) units.set(cfg.id, createUnit(cfg));
 const auth = createAuth({ dataDir: DATA_DIR, units: unitConfigs });
-const nurse = createNurse({ dataDir: DATA_DIR, units, newId, localDate });
+// 看護師のページの設定（nurse.json がなければ、はじめの値）
+function loadNurseConfig() {
+  if (!fs.existsSync(NURSE_CONFIG_FILE)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(NURSE_CONFIG_FILE, 'utf8'));
+  } catch (err) {
+    console.log(`  [!] nurse.json tidak bisa dibaca (${err.message}). Memakai pengaturan awal.`);
+    return null;
+  }
+}
+const nurseStorage = createNurseStorage({ dataDir: DATA_DIR, localDate });
+const nurse = createNurse({
+  storage: nurseStorage,
+  units,
+  newId,
+  config: loadNurseConfig(),
+  photoExists: (f) => fs.existsSync(path.join(nurseStorage.uploadDir, f)),
+});
+nurse.uploadDir = nurseStorage.uploadDir;
+nurse.close = nurseStorage.close;
+// 写真をえらんで保存しなかったときなど、どこにも使われていない写真を1日たったら消す
+nurse.housekeeping = () => {
+  try {
+    nurse.autoEnd();
+    const used = nurse.usedPhotos();
+    const dayAgo = Date.now() - 86400000;
+    for (const f of fs.readdirSync(nurse.uploadDir)) {
+      if (used.has(f)) continue;
+      const full = path.join(nurse.uploadDir, f);
+      if (fs.statSync(full).mtimeMs < dayAgo) fs.unlinkSync(full);
+    }
+  } catch (err) {
+    console.error(err);
+  }
+};
 
 const translator = createTranslator({ stores: () => [...units.values()].map((u) => u.store), rootDir: __dirname });
 translator.start();
