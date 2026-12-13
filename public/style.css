@@ -34,7 +34,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
+  /* 青い帯は画面いっぱい、中身は下の画面と同じ幅（1000px）にそろえる */
+  padding: 10px max(16px, calc((100% - 1000px) / 2 + 16px));
   background: var(--blue);
   color: #fff;
 }
