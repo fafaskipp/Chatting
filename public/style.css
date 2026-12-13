@@ -97,11 +97,11 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px; }
 .btn-new { background: var(--orange); font-size: 1.25rem; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
 .btn-save { background: var(--green); }
 .btn-gray { background: var(--gray); }
-.btn-edit { background: var(--blue); min-height: 44px; padding: 6px 16px; font-size: 1rem; }
-.btn-del { background: var(--red); min-height: 44px; padding: 6px 16px; font-size: 1rem; }
+.btn-edit { background: var(--blue); min-height: 46px; padding: 6px 18px; font-size: 1rem; }
+.btn-del { background: var(--red); min-height: 46px; padding: 6px 18px; font-size: 1rem; }
 .btn-media { background: #6a1b9a; }
 .btn-print { background: #455a64; }
-.btn-restore { background: var(--blue); min-height: 44px; padding: 6px 16px; font-size: 1rem; }
+.btn-restore { background: var(--blue); min-height: 46px; padding: 6px 18px; font-size: 1rem; }
 .btn-add { background: var(--green); width: 100%; }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-bottom: 12px; }
@@ -160,10 +160,10 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px; }
 details { margin-top: 10px; }
 details summary {
   display: inline-flex; align-items: center; min-height: 46px; padding: 6px 16px;
-  border: 2px solid var(--line); border-radius: 999px; font-weight: bold; cursor: pointer; list-style: none;
+  border: 2px solid var(--blue); border-radius: 999px; background: #fff; color: var(--blue); font-weight: bold; cursor: pointer; list-style: none;
 }
 details summary::-webkit-details-marker { display: none; }
-details[open] summary { background: #eceff1; margin-bottom: 10px; }
+details[open] summary { background: var(--blue); color: #fff; margin-bottom: 10px; }
 
 .more-btn { width: 100%; background: #fff; color: var(--blue); border: 2px solid var(--blue); }
 
@@ -231,18 +231,46 @@ details[open] summary { background: #eceff1; margin-bottom: 10px; }
 .row > label { flex: 1 1 200px; }
 
 label { display: block; font-weight: bold; }
-input[type=text], input:not([type]), input[type=search], input[type=date], input[type=time], textarea, select {
+/* 入力欄（文字・日付・時刻・パスワード・数字・プルダウン）は、すべて同じ形・同じ高さ */
+input[type=text], input:not([type]), input[type=search], input[type=date], input[type=time], input[type=password], input[type=number], input[type=email], textarea, select {
   display: block;
   width: 100%;
   margin-top: 4px;
-  padding: 10px 12px;
-  min-height: 50px;
+  padding: 10px 14px;
+  min-height: 52px;
   border: 2px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: 12px;
+  background-color: #fff;
+  color: var(--text);
+  font: inherit;
   font-weight: normal;
+  line-height: 1.4;
 }
-input:focus, textarea:focus { outline: 3px solid #90caf9; border-color: var(--blue); }
+textarea { line-height: 1.6; }
+input::placeholder, textarea::placeholder { color: #8a909a; opacity: 1; }
+/* 日付・時刻：端末ごとの見た目の差を小さくする（カレンダーのしるしを青く、押しやすく） */
+input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; position: relative; text-align: left; padding-right: 52px; }
+input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align: left; }
+input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-calendar-picker-indicator {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; margin: 0; padding: 4px; border-radius: 8px; cursor: pointer; opacity: .85;
+  filter: invert(27%) sepia(83%) saturate(1800%) hue-rotate(201deg) brightness(90%);
+}
+/* プルダウン：端末（Raspberry Pi・Windows・iPad）ごとにちがう見た目にならないよう、入力欄と同じ形にそろえる */
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 46px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 1.5 8 8l6.5-6.5' fill='none' stroke='%231565c0' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 16px 10px;
+  cursor: pointer;
+}
+select::-ms-expand { display: none; }
+select option { font-weight: normal; color: #1f2328; background: #fff; }
+input:focus, textarea:focus, select:focus { outline: 3px solid #90caf9; outline-offset: 0; border-color: var(--blue); }
 label.check { display: flex; align-items: center; gap: 8px; min-height: 50px; }
 label.check input { width: 26px; height: 26px; }
 
@@ -471,7 +499,6 @@ rt { display: none; font-size: .52em; font-weight: 600; letter-spacing: 0; line-
 /* 書けないとき：書くためのボタンを出さない（サーバーでも止めている） */
 .cant-add #btn-new, .cant-write [data-eadd] { display: none !important; }
 .tab[hidden] { display: none !important; }
-input[type=password] { width: 100%; min-height: 50px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; font: inherit; }
 .tag-unit { background: #4a148c; color: #fff; }
 input[readonly] { background: #eceff1; color: #455a64; }
 .inbox-dialog { width: min(640px, calc(100vw - 16px)); }
@@ -482,3 +509,8 @@ input[readonly] { background: #eceff1; color: #455a64; }
 .topbar h1[data-qr] { cursor: pointer; border-radius: 10px; padding: 2px 6px; margin-left: -6px; }
 .topbar h1[data-qr]:hover, .topbar h1[data-qr]:focus-visible { background: rgba(255, 255, 255, .15); outline: none; }
 .topbar .qr-ic { font-size: .7em; opacity: .85; }
+
+/* 見た目をそろえる：管理の画面の「保存」などは、スマホでは横いっぱい（登録ボタンと同じ） */
+@media (max-width: 600px) {
+  #view-manage .btn-save, #view-manage form > .btn, .acct-form .btn { width: 100%; }
+}

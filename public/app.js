@@ -674,7 +674,7 @@ async function loadMonthEvents() {
       const open = state.openMonthAll.has(g.id);
       return `<div class="rep-block ${g.incidents.length ? 'danger' : ''}">
         <div class="area-head">
-          <h3>${g.id === 'none' ? th('report.sharedTitle') : th('report.personTitle', { name: t('patient.person', { name: g.name }) })}</h3>
+          <h3>${g.id === 'none' ? th('report.sharedTitle') : th('report.personTitle', { name: g.name })}</h3>
           <div class="chips">
             ${countChip('⚠️', 'chip.incident', g.incidents.length, 'chip-inc')}
             ${countChip('⭐', 'chip.important', g.important.length, 'chip-imp')}
@@ -778,7 +778,7 @@ function openPatientForm(p, slot) {
     f.memo.value = p.memo;
   }
   $('#pform-title').textContent = p
-    ? t('pform.titleEdit', { slot: p.slot, name: t('patient.person', { name: p.name }) })
+    ? t('pform.titleEdit', { slot: p.slot, name: p.name })
     : t('pform.titleNew', { slot });
   $('#patient-dialog').showModal();
 }

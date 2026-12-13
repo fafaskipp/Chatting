@@ -292,8 +292,8 @@
     const finished = people.filter((p) => p.rank === 2);
     let cards = open.map(card).join('');
     if (finished.length) cards += `<p class="np-section">✓ 今日の作業が終わった人（${finished.length}人）</p>` + finished.map(card).join('');
-    const empty = state.cat || state.checkUnit ? 'この条件の作業はありません' : '作業はありません。右下の ＋ から追加できます';
-    return unitsBar + catsBar + (cards || `<p class="np-empty">${empty}</p>`);
+    const empty = state.cat || state.checkUnit ? 'この条件の作業はありません' : '作業はありません。上の「＋ 作業を追加」から追加できます';
+    return `<div class="np-filters">${unitsBar}${catsBar}</div>` + (cards || `<p class="np-empty">${empty}</p>`);
   }
 
   // ---------- メモ ----------
@@ -321,7 +321,7 @@
         return `<article class="np-card"><div class="np-chead">${personHead(r)}<span class="np-count">${r.count}件</span></div>${body}</article>`;
       })
       .join('');
-    return unitFilter(s.counts, state.memoUnit) + (cards || '<p class="np-empty">このユニットのメモはありません</p>');
+    return `<div class="np-filters">${unitFilter(s.counts, state.memoUnit)}</div>` + (cards || '<p class="np-empty">このユニットのメモはありません</p>');
   }
 
   // ---------- 履歴 ----------
@@ -347,16 +347,25 @@
         return `<article class="np-card"><div class="np-chead">${personHead(r)}<span class="np-count">${r.count}件</span></div>${body}</article>`;
       })
       .join('');
-    return unitFilter(s.counts, state.histUnit) + (cards || '<p class="np-empty">このユニットの履歴はありません</p>');
+    return `<div class="np-filters">${unitFilter(s.counts, state.histUnit)}</div>` + (cards || '<p class="np-empty">このユニットの履歴はありません</p>');
   }
 
   // ---------- 画面を書く ----------
   function render() {
     $('#np-title').textContent = TABS[state.tab];
     document.title = `${TABS[state.tab]}｜看護師ページ`;
-    document.querySelectorAll('.np-tabs [data-tab]').forEach((b) => (b.dataset.tab === state.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-    $('#np-fab').hidden = state.tab === 'history';
-    $('#np-fab').setAttribute('aria-label', state.tab === 'memo' ? 'メモを追加' : '作業を追加');
+    document.querySelectorAll('.np-tabs [data-tab]').forEach((b) => {
+      const on = b.dataset.tab === state.tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    // 追加のボタン（ユニットの「＋ 記録を書く」と同じ場所）。履歴は見るだけなので出さない
+    $('#np-add').hidden = state.tab === 'history';
+    $('#np-add').textContent = state.tab === 'memo' ? '＋ メモを追加' : '＋ 作業を追加';
+    // チェックリストのタブに「まだの数」
+    const left = state.board ? state.board.tasks.filter((t) => !t.done).length : 0;
+    $('#np-tbadge').hidden = !left;
+    $('#np-tbadge').textContent = left;
     if (!state.board) {
       $('#np-main').innerHTML = '<p class="np-empty">読み込み中…</p>';
       return;
@@ -649,7 +658,7 @@
       render();
       return loadTab();
     }
-    if (el.id === 'np-fab') return state.tab === 'memo' ? openMemoForm() : openTaskForm(null, state.checkUnit ? { unit: state.checkUnit } : null);
+    if (el.id === 'np-add') return state.tab === 'memo' ? openMemoForm() : openTaskForm(null, state.checkUnit ? { unit: state.checkUnit } : null);
     if (d.cunit !== undefined) {
       state.checkUnit = d.cunit;
       try {

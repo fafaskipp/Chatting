@@ -6,31 +6,37 @@
   <title>看護師ページ</title>
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="nurse.css">
+  <script src="/fonts/kaigo-emoji-ranges.js"></script>
+  <script src="/emoji.js"></script>
 </head>
 <body class="np">
   <!-- 看護師ページ（看護師アカウントだけ）。画面の文字は日本語だけ -->
-  <header class="np-head">
-    <div class="np-row">
-      <a class="np-home" href="/" aria-label="ホームへ">← ホーム</a>
-      <h1 id="np-title">チェックリスト</h1>
-      <button type="button" id="btn-furi" class="np-furi" aria-pressed="false" title="ふりがな">ふりがな</button>
-    </div>
-    <div class="np-author">
-      <label for="np-author">記入者</label>
-      <input id="np-author" maxlength="30" autocomplete="off" placeholder="名前を入れてください">
-      <span class="np-need" id="np-need" hidden>未入力</span>
+  <!-- 上の青い帯（ユニットの画面と同じ形） -->
+  <header class="np-top">
+    <h1><span aria-hidden="true">🩺</span> <span id="np-title">チェックリスト</span></h1>
+    <div class="np-actions">
+      <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false" title="ふりがな" aria-label="ふりがな">ふ</button>
+      <a class="np-hbtn" href="/" title="ホーム" aria-label="ホームへ">🏠</a>
+      <button type="button" class="np-addbtn" id="np-add">＋ 作業を追加</button>
     </div>
   </header>
 
-  <main id="np-main" class="np-main"></main>
+  <div class="np-wrap">
+    <div class="np-author">
+      <label for="np-author">✍️ 記入者</label>
+      <input id="np-author" maxlength="30" autocomplete="off" placeholder="名前を入れてください">
+      <span class="np-need" id="np-need" hidden>未入力</span>
+    </div>
 
-  <button type="button" class="np-fab" id="np-fab" aria-label="追加">＋</button>
+    <!-- タブ（ユニットの「日付・利用者・予定…」と同じ形で、上に） -->
+    <nav class="np-tabs" role="tablist" aria-label="タブ">
+      <button type="button" class="np-tab" data-tab="check" role="tab"><span class="ic" aria-hidden="true">✅</span><span class="lb">チェックリスト</span><span class="np-tbadge" id="np-tbadge" hidden></span></button>
+      <button type="button" class="np-tab" data-tab="memo" role="tab"><span class="ic" aria-hidden="true">📝</span><span class="lb">メモ</span></button>
+      <button type="button" class="np-tab" data-tab="history" role="tab"><span class="ic" aria-hidden="true">📜</span><span class="lb">履歴</span></button>
+    </nav>
 
-  <nav class="np-tabs" aria-label="タブ">
-    <button type="button" data-tab="check"><span aria-hidden="true">✅</span>チェックリスト</button>
-    <button type="button" data-tab="memo"><span aria-hidden="true">📝</span>メモ</button>
-    <button type="button" data-tab="history"><span aria-hidden="true">📜</span>履歴</button>
-  </nav>
+    <main id="np-main" class="np-main"></main>
+  </div>
 
   <!-- 下から出る入力の画面（作業・メモ） -->
   <div class="np-back" id="np-back" hidden>
