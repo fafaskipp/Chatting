@@ -74,6 +74,9 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - Otomatis menampilkan catatan baru dari komputer lain (setiap 10 detik). Beberapa orang bisa menyimpan catatan bersamaan tanpa ada yang hilang.
 - Menu tab memakai nama pendek dengan ikon, sama di semua ukuran layar. Di HP, menu pindah ke bawah layar agar mudah dijangkau jempol.
 
+## 📅 Jadwal + catatan hari ini
+Saat menambah jadwal baru (予定を入れる), kotak **「📝 今日の記録にも残す（申し送り用）」** sudah tercentang. Kalau disimpan, di catatan **hari ini** otomatis muncul: 「📅 予定を入れました：1/15（金） 10:00 内科受診」 + memo jadwalnya, untuk penghuni yang sama, dengan nama 記入者. Kategori otomatis 「受診」 kalau judulnya berisi kata seperti 受診・病院・通院・歯科, selain itu 「その他」. Hilangkan centangnya kalau tidak perlu. Saat mengedit jadwal yang sudah ada, kotak ini tidak muncul.
+
 ## 📥 Menambahkan data lama (versi JSON) ke versi sekarang (SQLite)
 Versi lama menyimpan catatan di `db.json`. Versi sekarang memakai SQLite (`kaigo.db`). Catatan lama bisa **ditambahkan** ke satu unit tanpa menghapus data sekarang.
 

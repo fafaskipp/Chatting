@@ -239,6 +239,12 @@
         <small class="muted" id="eform-repeat-note" hidden data-i18n="eform.repeatNote">くり返しの予定を直すと、すべての回が変わります。</small>
       </fieldset>
       <label><span data-i18n="eform.memo">メモ</span><textarea name="memo" rows="3" maxlength="2000" data-i18n-ph="eform.memoPh" placeholder="例：保険証を持っていく"></textarea></label>
+      <!-- 新しい予定のときだけ：入れた日の記録にも書いておく -->
+      <div id="eform-note-wrap" class="also-note">
+        <label class="check"><input type="checkbox" name="alsoNote" checked> <span data-i18n="eform.alsoNote">📝 今日の記録にも残す（申し送り用）</span></label>
+        <small class="muted" data-i18n="eform.alsoNoteHint">今日の日付の記録に「📅 予定を入れました：日付・内容・メモ」と書きます。</small>
+        <label id="eform-author-wrap"><span data-i18n="nform.author">記入者</span><input name="author" maxlength="30" data-i18n-ph="nform.authorPh" placeholder="あなたの名前"></label>
+      </div>
       <p id="eform-error" class="error" hidden></p>
       <div class="actions">
         <button type="submit" class="btn btn-save" data-i18n="btn.save">💾 保存する</button>

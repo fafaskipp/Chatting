@@ -353,4 +353,7 @@
   'nurse.titlePlain': "看護師ページ",
   'nurse.homeLead': "チェックリスト・メモ・履歴（全ユニット）",
   'err.nurseOnly': "看護師のアカウントだけが使えます",
+  'eform.alsoNote': "📝 今日の記録にも残す（申し送り用）",
+  'eform.alsoNoteHint': "今日の日付の記録に「📅 予定を入れました：日付・内容・メモ」と書きます。",
+  'toast.savedWithNote': "保存しました（今日の記録にも書きました）",
 };

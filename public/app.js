@@ -595,6 +595,12 @@ function openEventForm(e, date) {
   f.memo.value = e ? e.memo : '';
   state.eventForm = { patientId: e ? e.patientId : null, repeat: e ? e.repeat : '' };
   $('#eform-title').textContent = t(e ? 'eform.titleEdit' : 'eform.titleAdd');
+  // 新しい予定のときだけ「今日の記録にも残す」（はじめは入っている）
+  $('#eform-note-wrap').hidden = Boolean(e);
+  f.alsoNote.checked = true;
+  f.author.value = state.perms.addOnly ? state.me.name : remember('author');
+  f.author.readOnly = Boolean(state.perms.addOnly);
+  $('#eform-author-wrap').hidden = false;
   $('#eform-delete').hidden = !e || !state.perms.canDelete;
   renderEventChoices();
   $('#event-dialog').showModal();
@@ -612,13 +618,19 @@ async function saveEvent(ev) {
     until: f.until.value,
     memo: f.memo.value,
   };
+  const withNote = !f.id.value && f.alsoNote.checked;
+  if (withNote) {
+    body.alsoNote = true;
+    body.author = f.author.value.trim();
+  }
   try {
     if (f.id.value) await api('events/' + f.id.value, { method: 'PUT', body });
     else await api('events', { method: 'POST', body });
+    if (withNote && body.author && !state.perms.addOnly) remember('author', body.author);
     $('#event-dialog').close();
     state.calDay = body.date;
     state.calMonth = body.date.slice(0, 7);
-    toast(t('toast.saved'));
+    toast(t(withNote ? 'toast.savedWithNote' : 'toast.saved'));
     refresh();
   } catch (err) {
     const el = $('#eform-error');
@@ -1157,6 +1169,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 $('#event-form').addEventListener('submit', saveEvent);
+$('#event-form').alsoNote.addEventListener('change', (e) => ($('#eform-author-wrap').hidden = !e.target.checked));
 $('#eform-cancel').addEventListener('click', () => $('#event-dialog').close());
 $('#event-form').addEventListener('click', (e) => {
   const p = e.target.closest('[data-epid]');

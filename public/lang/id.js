@@ -339,4 +339,7 @@
   'nurse.titlePlain': "Halaman Perawat",
   'nurse.homeLead': "Checklist, memo, riwayat (semua unit)",
   'err.nurseOnly': "Hanya akun perawat yang bisa memakai ini",
+  'eform.alsoNote': "📝 Catat juga di catatan hari ini (untuk serah terima)",
+  'eform.alsoNoteHint': "Di catatan tanggal hari ini akan tertulis \"📅 Jadwal ditambahkan: tanggal, isi, memo\".",
+  'toast.savedWithNote': "Tersimpan (juga dicatat di catatan hari ini)",
 };

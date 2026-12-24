@@ -338,4 +338,7 @@
   'nurse.titlePlain': "Nurse page",
   'nurse.homeLead': "Checklist, memos, history (all units)",
   'err.nurseOnly': "Only the nurse account can use this",
+  'eform.alsoNote': "📝 Also add to today’s notes (for handover)",
+  'eform.alsoNoteHint': "Writes \"📅 Schedule added: date, details, memo\" in today’s notes.",
+  'toast.savedWithNote': "Saved (also added to today’s notes)",
 };

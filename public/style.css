@@ -499,7 +499,7 @@ rt { display: none; font-size: .52em; font-weight: 600; letter-spacing: 0; line-
 .form-error { color: var(--red); font-weight: 800; margin: 0; }
 /* 書けないとき：書くためのボタンを出さない（サーバーでも止めている） */
 .cant-add #btn-new, .cant-write [data-eadd] { display: none !important; }
-.tab[hidden] { display: none !important; }
+[hidden] { display: none !important; } /* hidden の付いたものは、ほかの display の指定があっても出さない */
 .tag-unit { background: #4a148c; color: #fff; }
 input[readonly] { background: #eceff1; color: #455a64; }
 .inbox-dialog { width: min(640px, calc(100vw - 16px)); }
@@ -515,3 +515,8 @@ input[readonly] { background: #eceff1; color: #455a64; }
 @media (max-width: 600px) {
   #view-manage .btn-save, #view-manage form > .btn, .acct-form .btn { width: 100%; }
 }
+
+/* 予定の画面：「今日の記録にも残す」 */
+.also-note { display: grid; gap: 6px; margin-top: 4px; padding: 12px 14px; border: 2px dashed #90caf9; border-radius: 12px; background: #f3f8ff; }
+.also-note .check { display: flex; align-items: center; gap: 10px; font-weight: bold; min-height: 44px; }
+.also-note .check input { width: 26px; height: 26px; flex: none; }
