@@ -74,19 +74,24 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - Otomatis menampilkan catatan baru dari komputer lain (setiap 10 detik). Beberapa orang bisa menyimpan catatan bersamaan tanpa ada yang hilang.
 - Menu tab memakai nama pendek dengan ikon, sama di semua ukuran layar. Di HP, menu pindah ke bawah layar agar mudah dijangkau jempol.
 
-## 📥 Memindahkan data lama (versi JSON) ke versi sekarang (SQLite)
-Versi lama menyimpan catatan di `db.json`. Versi sekarang memakai SQLite (`kaigo.db`). Data lama bisa dipindah ke salah satu unit dengan `tools/import-json.js`:
+## 📥 Menambahkan data lama (versi JSON) ke versi sekarang (SQLite)
+Versi lama menyimpan catatan di `db.json`. Versi sekarang memakai SQLite (`kaigo.db`). Catatan lama bisa **ditambahkan** ke satu unit tanpa menghapus data sekarang.
 
+**Windows**: tutup jendela server, klik dua kali **`import-data.bat`**, isi folder data lama (contoh `E:\data`) dan ID unit, cek ringkasannya, ketik `y`, lalu jalankan `start.bat` lagi. Atau lewat Command Prompt di folder aplikasi:
 ```
-sudo systemctl stop kaigo-nikki                              (Windows: tutup jendela server)
-node tools/import-json.js --from /media/usb/data --unit momo
-sudo systemctl start kaigo-nikki                             (Windows: start.bat)
+node tools\import-json.js --from E:\data --unit momo
 ```
-- `--from` boleh berupa folder `data` versi 1 unit (berisi `db.json` dan `uploads/`), folder `data/units/<ID>` versi 8 unit lama, atau file `db.json` langsung. `--unit` adalah ID dari `units.json` (`momo`, `ume`, `kaki`, …).
-- Tool ini mengecek dulu: server harus mati, unitnya harus ada, dan file JSON harus benar. Lalu menampilkan jumlah penghuni, catatan, jadwal, dan foto yang akan dipindah.
-- Kalau unit tujuan **sudah berisi data**, tool berhenti (data lama dan data baru tidak bisa digabung). Dengan `--replace`, `kaigo.db` yang sekarang tidak dihapus tetapi disimpan ke `backups/kaigo-before-import-<tanggal>.db`, lalu diganti.
-- File asli tidak diubah (hanya disalin). Saat server dinyalakan, data dipindah ke SQLite sekali, dan `db.json` di folder unit diganti nama jadi `db.json.migrated-<tanggal>`.
-- Akun login lama (`accounts.json`) tidak ikut dipindah. Akun dan password yang sekarang tetap dipakai.
+**Raspberry Pi**:
+```
+sudo systemctl stop kaigo-nikki
+node tools/import-json.js --from /media/$USER/USB/data --unit momo
+sudo systemctl start kaigo-nikki
+```
+- `--from` boleh berupa folder `data` versi 1 unit (berisi `db.json` dan `uploads/`), folder `data/units/<ID>` versi 8 unit lama, atau file `db.json`. `--unit` adalah ID dari `units.json`.
+- **Penghuni dicocokkan dengan nama**: spasi, 「様」, dan huruf lebar/sempit tidak dipedulikan. Kalau namanya sama, catatan lama masuk ke orang itu. Kalau tidak ada, orang itu dimasukkan ke slot kosong (slot lamanya kalau masih kosong). Kalau ada 2 orang bernama sama di unit sekarang, atau slot penuh, tool berhenti tanpa mengubah apa pun.
+- Sebelum menulis, tool menampilkan ringkasan (siapa digabung, siapa baru, jumlah catatan/jadwal/foto) dan menunggu `y`. Lalu `kaigo.db` yang sekarang dicadangkan ke `backups/kaigo-before-import-<tanggal>.db`.
+- Catatan yang sudah pernah dimasukkan tidak masuk dua kali, jadi aman dijalankan ulang. Isi tempat sampah versi lama tidak ikut. File di flashdisk tidak diubah.
+- Server harus mati saat tool dijalankan. Akun login lama tidak ikut dipindah, jadi akun dan password sekarang tetap dipakai.
 
 ## 🩺 Halaman perawat (`/nurse.html`)
 Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya sendiri; API menolak dengan 403). Dibuka dari tombol biru **🩺 看護師ページ** di home nurse. Tulisan di layar hanya bahasa Jepang, huruf besar, tombol minimal 44px. Data perawat **hanya** ada di `data/nurse/` dan tidak terlihat oleh unit. Ini catatan internal/pengingat perawat — catatan resmi BAB dan obat tidak disimpan di sini.
