@@ -74,6 +74,20 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 - Otomatis menampilkan catatan baru dari komputer lain (setiap 10 detik). Beberapa orang bisa menyimpan catatan bersamaan tanpa ada yang hilang.
 - Menu tab memakai nama pendek dengan ikon, sama di semua ukuran layar. Di HP, menu pindah ke bawah layar agar mudah dijangkau jempol.
 
+## 📥 Memindahkan data lama (versi JSON) ke versi sekarang (SQLite)
+Versi lama menyimpan catatan di `db.json`. Versi sekarang memakai SQLite (`kaigo.db`). Data lama bisa dipindah ke salah satu unit dengan `tools/import-json.js`:
+
+```
+sudo systemctl stop kaigo-nikki                              (Windows: tutup jendela server)
+node tools/import-json.js --from /media/usb/data --unit momo
+sudo systemctl start kaigo-nikki                             (Windows: start.bat)
+```
+- `--from` boleh berupa folder `data` versi 1 unit (berisi `db.json` dan `uploads/`), folder `data/units/<ID>` versi 8 unit lama, atau file `db.json` langsung. `--unit` adalah ID dari `units.json` (`momo`, `ume`, `kaki`, …).
+- Tool ini mengecek dulu: server harus mati, unitnya harus ada, dan file JSON harus benar. Lalu menampilkan jumlah penghuni, catatan, jadwal, dan foto yang akan dipindah.
+- Kalau unit tujuan **sudah berisi data**, tool berhenti (data lama dan data baru tidak bisa digabung). Dengan `--replace`, `kaigo.db` yang sekarang tidak dihapus tetapi disimpan ke `backups/kaigo-before-import-<tanggal>.db`, lalu diganti.
+- File asli tidak diubah (hanya disalin). Saat server dinyalakan, data dipindah ke SQLite sekali, dan `db.json` di folder unit diganti nama jadi `db.json.migrated-<tanggal>`.
+- Akun login lama (`accounts.json`) tidak ikut dipindah. Akun dan password yang sekarang tetap dipakai.
+
 ## 🩺 Halaman perawat (`/nurse.html`)
 Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya sendiri; API menolak dengan 403). Dibuka dari tombol biru **🩺 看護師ページ** di home nurse. Tulisan di layar hanya bahasa Jepang, huruf besar, tombol minimal 44px. Data perawat **hanya** ada di `data/nurse/` dan tidak terlihat oleh unit. Ini catatan internal/pengingat perawat — catatan resmi BAB dan obat tidak disimpan di sini.
 
