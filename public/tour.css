@@ -1,0 +1,33 @@
+/* 使い方ガイド（❓） */
+.kt-root { position: fixed; inset: 0; z-index: 2147483000; margin: 0; padding: 0; border: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: transparent; overflow: visible; pointer-events: none; font-family: inherit; }
+.kt-root[hidden] { display: none !important; }
+.kt-root:popover-open { display: block; }
+.kt-block, .kt-cover { position: fixed; pointer-events: auto; background: transparent; }
+.kt-hole { position: fixed; pointer-events: none; border-radius: 14px; box-shadow: 0 0 0 4px #ffd54f, 0 0 0 9999px rgba(10, 20, 40, .62); transition: left .18s, top .18s, width .18s, height .18s; }
+.kt-nohole .kt-block[data-b="t"] { background: rgba(10, 20, 40, .62); }
+.kt-tap .kt-hole { animation: kt-pulse 1.3s ease-in-out infinite; }
+@keyframes kt-pulse { 0%, 100% { box-shadow: 0 0 0 4px #ffd54f, 0 0 0 9999px rgba(10, 20, 40, .62); } 50% { box-shadow: 0 0 0 9px #ffb300, 0 0 0 9999px rgba(10, 20, 40, .62); } }
+.kt-box { position: fixed; pointer-events: auto; background: #fff; color: #1a1a1a; border-radius: 18px; padding: 14px 16px 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); border: 3px solid #1565c0; max-height: calc(100vh - 20px); overflow: auto; }
+.kt-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.kt-count { font-weight: 800; color: #1565c0; font-size: .95rem; }
+.kt-x { width: 44px; height: 44px; border: none; background: #eceff1; border-radius: 50%; font-size: 1.1rem; font-weight: 800; cursor: pointer; color: #333; }
+.kt-title { font-weight: 800; font-size: 1.2rem; margin-bottom: 4px; }
+.kt-text { font-size: 1.12rem; line-height: 1.65; white-space: pre-line; font-weight: 600; }
+.kt-do { margin-top: 8px; }
+.kt-do:empty { display: none; }
+.kt-do b { display: inline-block; padding: 6px 10px; border-radius: 10px; background: #fff3c4; color: #5a4300; font-size: 1rem; }
+.kt-skip { margin-left: 6px; border: none; background: none; color: #546e7a; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 40px; }
+.kt-btns { display: flex; gap: 10px; margin-top: 12px; }
+.kt-btn { flex: 1; min-height: 54px; border: none; border-radius: 14px; background: #1565c0; color: #fff; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.kt-btn.sub { background: #eceff1; color: #263238; flex: 0 0 auto; padding: 0 16px; }
+.kt-btn[hidden] { display: none; }
+.kt-shake { animation: kt-shake .35s; }
+@keyframes kt-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.kt-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483001; background: #2e7d32; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 800; font-size: 1.1rem; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+@media (prefers-reduced-motion: reduce) { .kt-hole { transition: none; } .kt-tap .kt-hole, .kt-shake { animation: none; } }
+
+/* ❓ ボタン（各画面の上の帯・入力画面の見出し） */
+.kt-help { font-weight: 800; }
+.kt-inline { float: right; position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #1565c0; background: #fff; color: #1565c0; font-size: 1.15rem; font-weight: 800; cursor: pointer; line-height: 1; }
+dialog > form > .kt-inline { float: none; position: absolute; top: 14px; right: 14px; }
+dialog > form { position: relative; }

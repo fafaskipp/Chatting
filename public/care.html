@@ -6,6 +6,7 @@
   <title>ケアマネジャーのページ</title>
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="nurse.css">
+  <link rel="stylesheet" href="tour.css">
   <link rel="stylesheet" href="care.css">
   <script src="/fonts/kaigo-emoji-ranges.js"></script>
   <script src="/emoji.js"></script>
@@ -15,6 +16,7 @@
   <header class="np-top">
     <h1><span aria-hidden="true">🗂</span> <span id="cm-title">月次報告</span></h1>
     <div class="np-topact">
+      <button type="button" class="np-hbtn kt-help" data-tour-help="" title="使い方ガイド" aria-label="使い方ガイド">❓</button>
       <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false" title="ふりがな" aria-label="ふりがな">ふ</button>
       <a class="np-hbtn" href="/" title="ホーム" aria-label="ホームへ">🏠</a>
     </div>
@@ -39,6 +41,8 @@
 
   <div class="toast" id="toast" hidden></div>
   <script src="care.js"></script>
+  <script src="tour.js"></script>
+  <script src="tours/care.js"></script>
   <script src="furigana.js"></script>
 </body>
 </html>

@@ -479,7 +479,7 @@
       };
       end = `<div class="np-end"><b>作業を終了して履歴へ移す</b><p>消さずに「履歴」に残ります。まちがい防止のため、2回押します。</p><div class="np-actions">${btn('healed', '治癒で終了')}${btn('stopped', '中止で終了')}</div></div>`;
     }
-    return `<div class="np-grab"></div><h2 id="np-sheet-title">${title}</h2>
+    return `<div class="np-grab"></div><button type="button" class="kt-inline" data-tour-help="" aria-label="使い方ガイド">❓</button><h2 id="np-sheet-title">${title}</h2>
       ${units}${persons}${cats}${text}${more}${who}
       ${s.error ? `<p class="np-err" role="alert">${esc(s.error)}</p>` : ''}
       <div class="np-actions"><button type="button" class="btn" data-ssave>${s.edit ? '変更を保存' : '保存する'}</button><button type="button" class="btn sub" data-sclose>やめる</button></div>

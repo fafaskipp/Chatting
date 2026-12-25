@@ -116,6 +116,26 @@ Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya s
   ```
   Teks demo diawali 【デモ】. Tool ini menolak port 3000 (server asli) kecuali dengan `--force`.
 
+## ❓ Panduan interaktif (使い方ガイド)
+
+- Tombol **❓** selalu ada di header setiap halaman (home, unit, perawat, care manager) dan di dalam setiap form (catatan, agenda, penghuni, form perawat, form 再入所/pindah unit). Yang dibuka selalu panduan untuk layar yang sedang terbuka.
+- Layar digelapkan, tombol asli yang dijelaskan disorot, kotak penjelasan berhuruf besar dengan 「戻る」「次へ」「終わる」.
+- **Mode coba sendiri:** di langkah bertanda 👆, staf harus menekan sendiri tombol yang menyala (bagian lain tidak bisa ditekan); ada 「とばす」 kalau mau dilewati. Panduan **tidak pernah menyimpan data**: tombol simpan, ○ (selesai), hapus, 再入所, pindah unit, dan buat laporan hanya dijelaskan, form ditutup dengan 「やめる」.
+- Langkah otomatis dilewati kalau tombolnya tidak ada (belum ada penghuni, akun tanpa hak, dll.).
+- Halaman unit & home: 3 bahasa (teks di `public/lang/*.js`, kunci `tour.*`). Perawat & care manager: bahasa Jepang (ふりがな tetap jalan).
+- Isi panduan ada di `public/tours/` (unit.js, home.js, nurse.js, care.js); mesinnya `public/tour.js` + `tour.css`, tanpa library luar, offline.
+- **Setelah mengubah tampilan**, jalankan `node tools/check-tours.js` (cek tombol yang ditunjuk panduan masih ada) dan `node tools/check-lang.js` (cek teks 3 bahasa).
+
+## 🧪 Data dummy (server demo terpisah)
+
+```bash
+DATA_DIR=data-demo PORT=3001 node server.js          # server demo (folder & port terpisah)
+node tools/seed-demo.js --url http://localhost:3001        # 8 unit × 5 penghuni, catatan, agenda, foto
+node tools/seed-nurse-demo.js --url http://localhost:3001  # tugas & memo perawat
+node tools/seed-care-demo.js --url http://localhost:3001   # care manager: 4 退所者 (catatan, foto, video, catatan perawat), 1 di tempat sampah, laporan bulan lalu & bulan ini
+```
+Semua teks dummy diawali 【デモ】. Port 3000 (server sungguhan) ditolak kecuali pakai `--force`.
+
 ## 🚪 退所 (penghuni keluar) & 🗂 halaman care manager (`/care.html`)
 
 - **Unit → ⚙️ 管理**: tiap penghuni punya tombol **🚪 退所**. Slot jadi kosong, lalu semua catatan, agenda, foto/video penghuni itu **dipindahkan** ke `data/archive/` (tidak dihapus). Unit tidak bisa melihatnya lagi. Tombol **🗑 削除** hanya muncul untuk penghuni yang belum punya catatan/agenda sama sekali (salah daftar) → masuk tempat sampah unit 30 hari seperti biasa.

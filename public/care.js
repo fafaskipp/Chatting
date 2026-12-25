@@ -329,7 +329,7 @@
     const units = sh.units.filter((u) => u.id !== sh.exclude);
     const u = units.find((x) => x.id === sh.unit);
     if (u && !u.free.includes(sh.slot)) sh.slot = u.free[0] || 0;
-    $('#cm-sheet').innerHTML = `<div class="np-grab"></div><h2>${esc(sh.title)}</h2><p class="np-note" style="text-align:center">${esc(sh.name)} 様</p>
+    $('#cm-sheet').innerHTML = `<div class="np-grab"></div><button type="button" class="kt-inline" data-tour-help="" aria-label="使い方ガイド">❓</button><h2>${esc(sh.title)}</h2><p class="np-note" style="text-align:center">${esc(sh.name)} 様</p>
       <div class="np-step"><b>① ユニット</b><div class="np-grid">${units
         .map((x) => `<button type="button" class="np-pick" style="--c:${esc(x.color)}" data-sunit="${esc(x.id)}" aria-pressed="${x.id === sh.unit}" ${x.free.length ? '' : 'disabled'}>${esc(x.name)}<small>空き ${x.free.length}</small></button>`)
         .join('')}</div></div>

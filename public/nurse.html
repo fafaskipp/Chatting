@@ -6,6 +6,7 @@
   <title>看護師ページ</title>
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="nurse.css">
+  <link rel="stylesheet" href="tour.css">
   <script src="/fonts/kaigo-emoji-ranges.js"></script>
   <script src="/emoji.js"></script>
 </head>
@@ -15,6 +16,7 @@
   <header class="np-top">
     <h1><span aria-hidden="true">🩺</span> <span id="np-title">チェックリスト</span></h1>
     <div class="np-topact">
+      <button type="button" class="np-hbtn kt-help" data-tour-help="" title="使い方ガイド" aria-label="使い方ガイド">❓</button>
       <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false" title="ふりがな" aria-label="ふりがな">ふ</button>
       <a class="np-hbtn" href="/" title="ホーム" aria-label="ホームへ">🏠</a>
       <button type="button" class="np-addbtn" id="np-add">＋ 作業を追加</button>
@@ -49,6 +51,8 @@
   <input type="file" id="np-file" accept="image/*" capture="environment" hidden>
   <div class="toast" id="toast" hidden></div>
   <script src="nurse.js"></script>
+  <script src="tour.js"></script>
+  <script src="tours/nurse.js"></script>
   <script src="furigana.js"></script>
 </body>
 </html>
