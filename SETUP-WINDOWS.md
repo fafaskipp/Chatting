@@ -90,10 +90,39 @@ Untuk backup atau pindah komputer, **tutup jendela hitam server dulu**, lalu **s
 
 ## Update ke versi baru
 
+**Cara biasa: `update.bat` (sekali klik)**
+
+1. Download ZIP terbaru: https://github.com/fafaskipp/Chatting/archive/refs/heads/kaigo-multi-unit.zip (tidak perlu di-extract, biarkan di folder **Downloads**).
+2. Kalau punya flashdisk, colokkan dulu.
+3. Klik dua kali **`C:\KaigoNikki\update.bat`**. Atau tarik (drag) file ZIP ke atas `update.bat`.
+4. Ikuti pertanyaan di jendela hitam. Biasanya cukup tekan **Enter** untuk pilihan bawaan.
+
+Yang dikerjakan `update.bat`:
+- mengecek bahwa ZIP itu benar Kaigo Nikki versi 8 unit,
+- mematikan server (staf tidak bisa membuka aplikasi selama ±1–5 menit, jadi jalankan saat tidak ada yang sedang menulis),
+- menyimpan **program dan data yang sekarang** ke `C:\KaigoNikki\_versions\<tanggal>` (untuk `rollback.bat`),
+- kalau huruf flashdisk diisi (misalnya `E`): menyalin data ke `E:\kaigo-backup-<tanggal>`,
+- memasang program baru **tanpa menyentuh** folder `data`, `units.json`, dan `nurse.json` (pengaturan fasilitas),
+- menyalakan server lagi dan mengecek. **Kalau server versi baru tidak menyala dalam 60 detik, versi lama dikembalikan otomatis.**
+
+Hanya 3 versi terakhir yang disimpan di `_versions`. Folder itu berisi salinan data (tanpa folder `backups` harian), jadi ukurannya kira-kira sebesar folder `data`.
+
+> `update.bat` hanya ada mulai versi ini. Untuk pertama kali, pasang versi ini dengan cara manual di bawah. Update berikutnya sudah bisa memakai `update.bat`.
+
+**Kalau setelah update ada yang aneh: `rollback.bat`**
+
+1. Klik dua kali **`C:\KaigoNikki\rollback.bat`**.
+2. Pilih nomor versi (Enter = versi tepat sebelum update terakhir).
+3. Pertanyaan "Kembalikan data juga?": jawab **N** (bawaan). Program saja yang dikembalikan, catatan yang ditulis setelah update tetap ada. Jawab **Y** hanya kalau aplikasi masih error dengan data sekarang. Data sekarang tidak dihapus: dipindahkan ke `_versions\<tanggal>_sebelum-rollback`.
+4. Kondisi sebelum rollback selalu disimpan dulu, jadi rollback juga bisa dibatalkan dengan menjalankan `rollback.bat` lagi dan memilih versi `…_sebelum-rollback`.
+
+**Cara manual (tanpa `update.bat`)**
+
 1. Tutup jendela hitam server.
-2. Download ZIP terbaru (Langkah 2) dan extract.
-3. Salin semua file baru ke `C:\KaigoNikki` dan timpa file lama, **kecuali folder `data`**: jangan dihapus atau ditimpa.
-4. Jalankan lagi shortcut **Kaigo Nikki**.
+2. Salin folder `C:\KaigoNikki\data`, `units.json`, dan `nurse.json` ke flashdisk.
+3. Download ZIP terbaru (Langkah 2) dan extract.
+4. Salin semua file baru ke `C:\KaigoNikki` dan timpa file lama, **kecuali folder `data`, `units.json`, dan `nurse.json`**. Kalau terlanjur tertimpa, salin kembali dua file itu dari flashdisk (kalau tidak, nama unit dan pengaturan halaman perawat kembali ke bawaan).
+5. Jalankan lagi shortcut **Kaigo Nikki**.
 
 > **Update dari versi lama (sebelum SQLite):** pastikan dulu Node.js versi 22.13 ke atas (Langkah 1), dan salin folder `data` ke flashdisk untuk berjaga-jaga. Saat server pertama kali jalan, semua `db.json`, `accounts.json`, dan `sessions.json` dipindahkan otomatis ke SQLite. File lama tidak dihapus, hanya diberi akhiran `.migrated-TANGGAL`. Di jendela hitam akan muncul tulisan "memindahkan data lama (JSON) ke database SQLite" untuk tiap unit.
 

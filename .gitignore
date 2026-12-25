@@ -4,3 +4,4 @@ translator/model/
 translator/venv/
 translator/wheels/
 __pycache__/
+_versions/
