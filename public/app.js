@@ -766,7 +766,8 @@ function renderSlots() {
           <div class="sub">${esc(p.kana)}${p.room ? '　' + th('patient.room', { room: p.room }) : ''}${p.memo ? '\n📌 ' + esc(p.memo) : ''}</div>
           <div class="actions">
             <button class="btn btn-edit" data-pedit="${p.id}">${th('slot.edit')}</button>
-            <button class="btn btn-del" data-pdel="${p.id}">${th('slot.delete')}</button>
+            <button class="btn btn-leave" data-pleave="${p.id}">${th('slot.discharge')}</button>
+            ${p.records ? '' : `<button class="btn btn-del" data-pdel="${p.id}">${th('slot.delete')}</button>`}
           </div></div>`
       : `<div class="slot empty-slot">
           <div class="slot-no">${th('slot.no', { n: i })}</div>
@@ -1317,6 +1318,18 @@ $('#slot-list').addEventListener('click', async (e) => {
   const add = e.target.closest('[data-padd]');
   const edit = e.target.closest('[data-pedit]');
   const del = e.target.closest('[data-pdel]');
+  const leave = e.target.closest('[data-pleave]');
+  if (leave) {
+    const p = state.patients.find((x) => x.id === leave.dataset.pleave);
+    if (!(await askConfirm(t('patient.confirmDischarge', { name: t('patient.person', { name: p.name }) })))) return;
+    return api(`patients/${p.id}/discharge`, { method: 'POST' })
+      .then(() => {
+        if (state.selectedPatient === p.id) state.selectedPatient = null;
+        toast(t('toast.discharged'));
+        refresh();
+      })
+      .catch((err) => toast(err.message));
+  }
   if (add) openPatientForm(null, Number(add.dataset.padd));
   else if (edit) openPatientForm(state.patients.find((x) => x.id === edit.dataset.pedit));
   else if (del) {

@@ -7,12 +7,14 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { createStore, localDate } = require('./lib/store');
+const { createStore, localDate, VISIT_RE } = require('./lib/store');
 const { createTranslator } = require('./lib/translator');
 const { createAuth } = require('./lib/auth');
 const { createNurse } = require('./lib/nurse');
 const { createNurseStorage } = require('./lib/nurse-storage');
 const { openDatabase, sqliteVersion, nodeSupported } = require('./lib/sqlite-db');
+const { createArchive } = require('./lib/archive');
+const { createReports } = require('./lib/reports');
 const SCHEMAS = require('./lib/schemas');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -43,6 +45,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.pdf': 'application/pdf',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
@@ -161,6 +164,7 @@ function createUnit(cfg) {
     }
   }
 
+  unit.saveDb = saveDb;
   unit.housekeeping = () => {
     try {
       unit.store.purgeExpiredTrash();
@@ -320,9 +324,76 @@ async function handleApi(req, res, url, unit, apiPath) {
   if (resource === 'upload' && method === 'POST') return receiveUpload(req, res, uploadDir);
 
   const body = method === 'POST' || method === 'PUT' ? await readJson(req) : {};
+  // 退所：記録・予定・写真をケアマネジャーの「退所者」へ移す。枠は空きになる（ユニットの持ち主だけ）
+  if (resource === 'patients' && parts[2] && parts[3] === 'discharge' && method === 'POST') {
+    return sendJson(res, 200, archive.discharge(unit.id, parts[2], me));
+  }
+  // 削除は、記録が1件もない人だけ（まちがえて登録したとき）。記録がある人は「退所」
+  if (resource === 'patients' && parts[2] && !parts[3] && method === 'DELETE') {
+    const r = nurse.recordsFor(unit.id, parts[2]);
+    if (r.memos.length || r.tasks.length) throw Object.assign(new Error('看護の記録があるので削除できません。「退所」を使ってください'), { status: 400, code: 'hasRecords' });
+  }
   // ほかのユニットが書きたす記録：書いた人は自動でそのユニットの名前（例：かきの木）
   if (perms.addOnly && parts[1] === 'notes') body.author = me.name;
   return sendJson(res, 200, store.handle(method, apiPath, url.searchParams, body, { by: me.id }));
+}
+
+// ---------- ケアマネジャー（/api/care/...） ----------
+async function handleCare(req, res, url, parts, me) {
+  const [resource, id, action] = parts;
+  const method = req.method;
+  const ok = (v) => sendJson(res, 200, v);
+  const immutable = { 'Cache-Control': 'private, max-age=31536000, immutable' };
+  const fileArg = () => path.basename(decodeURIComponent(parts.slice(1).join('/')));
+  if (resource === 'archive-media' && method === 'GET') {
+    const f = fileArg();
+    if (!archive.ownsUnitFile(f)) return sendJson(res, 404, { error: '見つかりません', code: 'notFound' });
+    return serveFile(req, res, path.join(archive.uploadDir, f), immutable);
+  }
+  if (resource === 'nurse-photo' && method === 'GET') {
+    const f = fileArg();
+    if (!archive.ownsNurseFile(f)) return sendJson(res, 404, { error: '見つかりません', code: 'notFound' });
+    return serveFile(req, res, path.join(nurse.uploadDir, f), immutable);
+  }
+  if (resource === 'reports' && id && action === 'file' && method === 'GET') {
+    const r = reports.file(id);
+    return serveFile(req, res, r.path, { 'Cache-Control': 'no-store', 'Content-Disposition': `inline; filename="report${path.extname(r.path)}"; filename*=UTF-8''${encodeURIComponent(r.name)}` });
+  }
+  const body = method === 'POST' || method === 'PUT' ? await readJson(req) : {};
+  if (resource === 'archive') {
+    if (method === 'GET' && !id) return ok({ people: archive.list(), units: careUnits(), trashDays: TRASH_DAYS });
+    if (method === 'GET' && id && !action) return ok(archive.detail(id));
+    if (method === 'GET' && action === 'gallery') return ok(archive.gallery(id));
+    if (method === 'POST' && action === 'photos-delete') return ok(archive.deletePhotos(id, body.files, body.all === true));
+    if (method === 'POST' && action === 'trash') return ok(archive.trash(id, me));
+    if (method === 'POST' && action === 'restore') return ok(archive.restore(id));
+    if (method === 'POST' && action === 'readmit') return ok(archive.readmit(id, body.unit, body.slot));
+  }
+  if (resource === 'residents' && method === 'GET') return ok({ units: careUnits(true) });
+  if (resource === 'move' && method === 'POST') return ok(archive.moveResident(body.from, body.patientId, body.to, body.slot));
+  if (resource === 'reports') {
+    if (method === 'GET' && !id) return ok(reports.list());
+    if (method === 'POST' && !id) {
+      const r = await reports.rebuild(body.kind, body.period, me);
+      archive.purgeExpired(); // 報告を待っていた退所者（ゴミ箱で30日すぎ）があれば、ここで消す
+      return ok(r);
+    }
+    if (method === 'POST' && action === 'read') return ok(reports.markRead(id, me));
+  }
+  return sendJson(res, 404, { error: '見つかりません', code: 'notFound' });
+}
+
+// ユニットごとの、空いている枠と入所中の人
+function careUnits(withPeople) {
+  return [...units.values()].map((u) => {
+    const active = u.store.db.patients.filter((x) => !x.deletedAt).sort((a, b) => a.slot - b.slot);
+    const used = new Set(active.map((x) => x.slot));
+    const free = [];
+    for (let i = 1; i <= SLOT_COUNT; i++) if (!used.has(i)) free.push(i);
+    const out = { id: u.id, name: u.store.db.settings.unitName || u.cfg.name, color: u.cfg.color, free };
+    if (withPeople) out.people = active.map((x) => ({ id: x.id, slot: x.slot, name: x.name, kana: x.kana || '', room: x.room || '' }));
+    return out;
+  });
 }
 
 // ---------- サーバー ----------
@@ -435,6 +506,15 @@ const server = http.createServer(async (req, res) => {
       const body = req.method === 'POST' || req.method === 'PUT' ? await readJson(req) : {};
       return sendJson(res, 200, nurse.handle(req.method, p.split('/').filter(Boolean), url.searchParams, body, me));
     }
+    // ケアマネジャーのページ（退所者・ユニット移動・月次報告）。ケアマネジャーのアカウントだけ
+    if (p === '/care.html' && me.role !== 'care') {
+      res.writeHead(302, { Location: me.role === 'unit' ? `/u/${me.unit}/` : '/', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    if (p.startsWith('/api/care/')) {
+      if (me.role !== 'care') return sendJson(res, 403, { error: 'ケアマネジャーのアカウントだけが使えます', code: 'careOnly' });
+      return await handleCare(req, res, url, p.split('/').filter(Boolean).slice(2), me);
+    }
     // /u/<ユニットID>/...  → そのユニットだけの記録・写真・画面
     const m = /^\/u\/([^/]+)(\/.*)?$/.exec(p);
     if (m) {
@@ -502,11 +582,13 @@ function loadNurseConfig() {
   }
 }
 const nurseStorage = createNurseStorage({ dataDir: DATA_DIR, localDate });
+let archive = null; // 下で作る（看護師のページが「退所した人」を知るため）
 const nurse = createNurse({
   storage: nurseStorage,
   units,
   newId,
   config: loadNurseConfig(),
+  discharged: () => (archive ? archive.discharged() : []),
   photoExists: (f) => fs.existsSync(path.join(nurseStorage.uploadDir, f)),
 });
 nurse.uploadDir = nurseStorage.uploadDir;
@@ -527,6 +609,20 @@ nurse.housekeeping = () => {
   }
 };
 
+// 退所者の記録（data/archive/）。月次報告ができた月の分だけ、完全に消せる
+let reports = null;
+archive = createArchive({
+  dataDir: DATA_DIR,
+  units,
+  nurse,
+  nurseUploadDir: nurseStorage.uploadDir,
+  trashDays: TRASH_DAYS,
+  slotCount: SLOT_COUNT,
+  reportExists: (month) => Boolean(reports && reports.hasMonth(month)),
+});
+archive.migrateOldTrash();
+reports = createReports({ dataDir: DATA_DIR, units, archive, visitRe: VISIT_RE });
+
 const translator = createTranslator({ stores: () => [...units.values()].map((u) => u.store), rootDir: __dirname });
 translator.start();
 
@@ -535,6 +631,8 @@ function closeAll() {
   translator.stop();
   for (const u of units.values()) u.database.close();
   nurse.close();
+  archive.close();
+  if (reports) reports.close();
   auth.close();
 }
 let closing = false;
@@ -552,9 +650,24 @@ process.on('SIGHUP', shutdown); // Windows でウィンドウを閉じたとき
 function housekeeping() {
   for (const u of units.values()) u.housekeeping();
   nurse.housekeeping();
+  try {
+    archive.purgeExpired();
+  } catch (err) {
+    console.error(err);
+  }
+  // 月次報告（1日）・年度報告（4月1日）。止まっていた月も作る。作ったあとで、消してよい退所者を消す
+  reports
+    .autoRun()
+    .then(() => archive.purgeExpired())
+    .catch((err) => console.error(err));
 }
 housekeeping();
 setInterval(housekeeping, 60 * 60 * 1000);
+// 日付が変わってすぐ（0:05ごろ）にも報告を作る
+setInterval(() => {
+  const d = new Date();
+  if (d.getHours() === 0 && d.getMinutes() === 5) reports.autoRun().catch((err) => console.error(err));
+}, 60 * 1000);
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.log('');

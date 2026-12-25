@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ケアマネジャーのページ</title>
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="nurse.css">
+  <link rel="stylesheet" href="care.css">
+  <script src="/fonts/kaigo-emoji-ranges.js"></script>
+  <script src="/emoji.js"></script>
+</head>
+<body class="np cm">
+  <!-- ケアマネジャーのページ（ケアマネジャーのアカウントだけ）。画面の文字は日本語だけ -->
+  <header class="np-top">
+    <h1><span aria-hidden="true">🗂</span> <span id="cm-title">月次報告</span></h1>
+    <div class="np-topact">
+      <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false" title="ふりがな" aria-label="ふりがな">ふ</button>
+      <a class="np-hbtn" href="/" title="ホーム" aria-label="ホームへ">🏠</a>
+    </div>
+  </header>
+
+  <div class="np-wrap">
+    <nav class="np-tabs" role="tablist" aria-label="タブ">
+      <button type="button" class="np-tab" data-tab="reports" role="tab"><span class="ic" aria-hidden="true">📄</span><span class="lb">月次報告</span><span class="np-tbadge" id="cm-rbadge" hidden></span></button>
+      <button type="button" class="np-tab" data-tab="archive" role="tab"><span class="ic" aria-hidden="true">🚪</span><span class="lb">退所者</span></button>
+      <button type="button" class="np-tab" data-tab="move" role="tab"><span class="ic" aria-hidden="true">🔀</span><span class="lb">ユニット移動</span></button>
+    </nav>
+    <main id="cm-main" class="np-main"></main>
+  </div>
+
+  <!-- 下から出る画面（再入所・ユニット移動） -->
+  <div class="np-back" id="cm-back" hidden>
+    <section class="np-sheet" id="cm-sheet" role="dialog" aria-modal="true"></section>
+  </div>
+
+  <!-- 写真・動画を大きく見る -->
+  <div class="np-viewer" id="cm-viewer" hidden><div class="cm-vbox"></div><button type="button" class="np-vclose">✕ 閉じる</button></div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="care.js"></script>
+  <script src="furigana.js"></script>
+</body>
+</html>

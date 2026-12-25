@@ -48,6 +48,8 @@ function weekHtml() {
     <div class="ufilters">${chips.join('')}</div>${days}</div>`;
 }
 
+let careUnread = 0; // ケアマネジャー：まだ開いていない報告の数
+
 function render() {
   I18N.applyStatic();
   document.documentElement.lang = I18N.lang;
@@ -77,6 +79,8 @@ function render() {
   // 看護のページ（全ユニットの処置・排便）への入り口
   $('#nurse-link').innerHTML = me.role === 'nurse'
     ? `<a class="nurse-go" href="nurse.html"><span class="emoji" aria-hidden="true">🩺</span><span><b>${th('nurse.titlePlain')}</b><small>${th('nurse.homeLead')}</small></span><span aria-hidden="true">›</span></a>`
+    : me.role === 'care'
+    ? `<a class="nurse-go care-go" href="care.html"><span class="emoji" aria-hidden="true">🗂</span><span><b>${th('care.titlePlain')}</b><small>${th('care.homeLead')}</small></span>${careUnread ? `<span class="care-badge">${th('care.unread', { n: careUnread })}</span>` : ''}<span aria-hidden="true">›</span></a>`
     : '';
   $('#staff').innerHTML = staff ? weekHtml() : '';
 }
@@ -86,6 +90,7 @@ async function load() {
     if (!me) me = await rootApi('me');
     units = await rootApi('units');
     if (me.role !== 'unit') week = await rootApi('overview');
+    if (me.role === 'care') careUnread = (await rootApi('care/reports')).unread;
   } catch {
     units = [];
   }

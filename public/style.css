@@ -100,6 +100,7 @@ main { max-width: 1000px; margin: 0 auto; padding: 16px; }
 .btn-gray { background: var(--gray); }
 .btn-edit { background: var(--blue); min-height: 46px; padding: 6px 18px; font-size: 1rem; }
 .btn-del { background: var(--red); min-height: 46px; padding: 6px 18px; font-size: 1rem; }
+.btn-leave { background: #8d6e63; min-height: 46px; padding: 6px 18px; font-size: 1rem; }
 .btn-media { background: #6a1b9a; }
 .btn-print { background: #455a64; }
 .btn-restore { background: var(--blue); min-height: 46px; padding: 6px 18px; font-size: 1rem; }
@@ -189,7 +190,7 @@ details[open] summary { background: var(--blue); color: #fff; margin-bottom: 10p
 .slot-no { font-weight: bold; color: var(--muted); }
 .slot .name { font-size: 1.3rem; font-weight: bold; }
 .slot .sub { color: var(--muted); white-space: pre-wrap; }
-.slot .actions { margin-top: auto; }
+.slot .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 .slot-empty-label { font-size: 1.2rem; color: var(--muted); font-weight: bold; }
 
 .cat-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

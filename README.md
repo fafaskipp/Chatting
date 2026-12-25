@@ -116,6 +116,18 @@ Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya s
   ```
   Teks demo diawali 【デモ】. Tool ini menolak port 3000 (server asli) kecuali dengan `--force`.
 
+## 🚪 退所 (penghuni keluar) & 🗂 halaman care manager (`/care.html`)
+
+- **Unit → ⚙️ 管理**: tiap penghuni punya tombol **🚪 退所**. Slot jadi kosong, lalu semua catatan, agenda, foto/video penghuni itu **dipindahkan** ke `data/archive/` (tidak dihapus). Unit tidak bisa melihatnya lagi. Tombol **🗑 削除** hanya muncul untuk penghuni yang belum punya catatan/agenda sama sekali (salah daftar) → masuk tempat sampah unit 30 hari seperti biasa.
+- **Halaman perawat**: saat 退所, tugas checklist yang masih jalan otomatis diakhiri dengan alasan 「退所」. Di tab メモ/履歴 penghuni itu tampil dengan pemberitahuan bahwa datanya sudah pindah ke care manager (isi tidak ditampilkan).
+- **Care manager** (akun `care`, tombol 🗂 di home) punya 3 tab:
+  - **📄 月次報告** — laporan bulanan otomatis setiap tanggal 1 untuk bulan sebelumnya (kalau server mati, dibuat saat server jalan lagi), mulai dari bulan pertama versi ini dipasang. Laporan tahunan (年度, April–Maret) dibuat 1 April dari 12 laporan bulanan: 1 halaman ringkasan + 1 halaman per unit. Isinya hanya angka ringkas per unit dan per penghuni (catatan, 重要, ヒヤリ・事故, 受診 dari kalender, foto, 退所). Data perawat tidak masuk. Angka dibekukan saat dibuat; 「作り直す」 membuat versi baru, versi lama tetap ada. Bulan lama juga bisa dibuat manual. Disimpan selamanya di `data/reports/`.
+  - **🚪 退所者** — daftar penghuni keluar dari semua unit + ukuran data. Per orang: catatan unit (per tahun → bulan), catatan perawat (hanya baca), galeri foto & video (tanda 「看護」 untuk foto perawat) yang bisa dihapus per pilihan atau semua. **🏠 再入所** mengembalikan semua data ke slot kosong (unit mana saja). **🗑 すべて削除** (tekan 2 kali) → tempat sampah care manager; dihapus permanen setelah 30 hari **dan** setelah laporan bulanan untuk bulan 退所 itu ada (kalau belum ada, menunggu).
+  - **🔀 ユニット移動** — memindahkan penghuni aktif beserta seluruh datanya (termasuk catatan perawat) ke unit lain.
+- Sebelum setiap 退所 / 再入所 / pindah unit, server otomatis membuat backup `move-<tanggal-jam>-….db` di folder `backups/` masing-masing (40 terakhir disimpan).
+- **Pindah dari versi lama**: penghuni yang dulu "dihapus" dan masih ada di tempat sampah unit (dan punya catatan) otomatis dipindahkan ke daftar 退所者 saat server versi ini pertama kali jalan (backup dibuat dulu).
+- **PDF**: dibuat dengan browser yang sudah ada di komputer server, tanpa internet — Windows: Microsoft Edge (sudah terpasang), Raspberry Pi/Linux: Chromium. Kalau tidak ditemukan, laporan disimpan sebagai HTML (bisa dibuka lalu dicetak). Lokasi browser lain bisa ditentukan dengan variabel `KAIGO_PDF_BROWSER`.
+
 ## 😀 Ikon menu (emoji) di Raspberry Pi / Linux
 Ikon menu (📅 👤 ⚙️ …) adalah emoji. Raspberry Pi OS dan sebagian Linux tidak punya font emoji berwarna, jadi dulu ikonnya kosong atau berupa kotak. Sekarang aplikasi membawa font emoji kecil sendiri (`public/fonts/kaigo-emoji.woff2`, subset Noto Color Emoji, lisensi SIL OFL 1.1, ±70 KB) dan `public/emoji.js` memakainya **hanya** di perangkat yang tidak bisa menampilkan emoji berwarna; iPad, Windows, dan Android tetap memakai emoji bawaannya. Tanpa internet.
 - Kalau menambah emoji baru di layar: `python3 tools/build-emoji-font.py` (butuh `pip install fonttools brotli` dan file `NotoColorEmoji.ttf`).
@@ -172,7 +184,7 @@ Port, lokasi data, dan jumlah slot bisa diganti: `PORT=8080 DATA_DIR=D:\kaigo-da
 Saat server menyala, di terminal lain: `node tools/seed-demo.js` (atau `--url http://ALAMAT:3000`). Skrip login sebagai tiap akun unit dengan password awal; kalau sudah diganti, tambahkan `--passwords kaki=xxxx,ume=yyyy`. Mengisi 8 unit: 5 pasien, ±50 catatan 7 hari terakhir (termasuk jatuh/ヒヤリハット, catatan penting, istilah perawatan untuk uji penerjemah), agenda, dan 3 foto contoh per unit; pasangan unit sebelah juga diatur. Unit yang sudah berisi dilewati (tambah `--force` untuk menambah lagi). Mengulang dari nol: hentikan server lalu hapus folder `data/`.
 
 ## Panduan untuk staf (`docs/`)
-- `docs/manual-ja.pdf` — panduan cetak A4 27 halaman dalam bahasa Jepang, huruf besar, satu langkah per halaman, dengan foto layar versi 8 unit: login, menulis, melihat, agenda, hapus & tempat sampah, pop-up 🔔, shift malam (unit sebelah), home, nurse/care manager, 🩺 看護師ページ (5 halaman: checklist, ○ selesai/batal 2 kali/foto, tambah tugas, edit & akhiri, memo & riwayat), ganti password, furigana & bahasa, tabel hak akses, dan こまったとき. `docs/manual-ja.html` adalah versi yang bisa dibuka di browser.
+- `docs/manual-ja.pdf` — panduan cetak A4 29 halaman dalam bahasa Jepang, huruf besar, satu langkah per halaman, dengan foto layar versi 8 unit: login, menulis, melihat, agenda, hapus & tempat sampah, pop-up 🔔, shift malam (unit sebelah), home, nurse/care manager, 🩺 看護師ページ (5 halaman: checklist, ○ selesai/batal 2 kali/foto, tambah tugas, edit & akhiri, memo & riwayat), 🚪 退所, 🗂 halaman care manager, ganti password, furigana & bahasa, tabel hak akses, dan こまったとき. `docs/manual-ja.html` adalah versi yang bisa dibuka di browser.
 - Sampul punya kolom untuk nama unit dan ID login. Password jangan ditulis di panduan.
 
 ## Catatan

@@ -127,3 +127,8 @@ h1[data-qr] { display: inline-block; padding: 2px 12px; border: 2px dashed trans
 .nurse-go small { display: block; color: var(--muted); font-size: .95rem; }
 .nurse-go > span:last-child { margin-left: auto; font-size: 2rem; color: var(--muted); }
 .nurse-go:active { transform: translateY(3px); box-shadow: 0 2px 0 #1565c0; }
+.care-go { border-color: #6d4c41; box-shadow: 0 5px 0 #6d4c41; }
+.care-go:active { box-shadow: 0 2px 0 #6d4c41; }
+.care-badge { flex: none; padding: 4px 12px; border-radius: 999px; background: #d32f2f; color: #fff; font-weight: 800; font-size: .95rem; }
+.care-go .care-badge { margin-left: auto; }
+.care-go .care-badge + span { margin-left: 8px !important; }

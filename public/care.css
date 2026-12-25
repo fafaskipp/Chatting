@@ -1,0 +1,60 @@
+/* ケアマネジャーのページ（home.css・nurse.css の上に重ねる） */
+.cm .np-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cm-make { padding-top: 10px; }
+.cm-makerow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.cm-makerow select { flex: 1 1 160px; width: auto; }
+.cm-makerow .btn { flex: 0 0 auto; min-height: 52px; padding: 6px 18px; }
+.cm-rep { padding: 4px 0; }
+.cm-rep.old { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fafafa; border: 2px solid var(--line); }
+.cm-rlabel { font-size: 1.3rem; font-weight: 800; }
+.cm-ver { font-weight: 800; color: var(--muted); }
+.cm-st { padding: 1px 10px; border-radius: 999px; font-weight: 800; font-size: .85rem; }
+.cm-st.ok { background: #c8e6c9; color: #1b5e20; }
+.cm-st.warn { background: #fff3c4; color: #5a4300; }
+.cm-st.ng { background: #ffcdd2; color: #b71c1c; }
+.cm-tot { margin-top: 6px; font-weight: 700; line-height: 1.6; }
+.cm-rep .np-actions .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.cm-old { margin-top: 10px; }
+.cm-old summary { cursor: pointer; font-weight: 800; color: var(--blue); min-height: 44px; display: flex; align-items: center; }
+
+.cm-facts { margin-top: 6px; color: var(--ink); font-weight: 700; line-height: 1.6; }
+.cm-trash { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff1f1; border: 2px solid #ef9a9a; color: #7a1020; font-weight: 700; }
+.cm-trash b { display: block; }
+.cm-intrash { background: #fffafa; }
+.btn.cm-danger { background: var(--red); }
+.btn.cm-danger.armed, .btn.armed { background: #f9a825; color: #000; }
+.cm-phead { padding-top: 10px; }
+
+/* 3つの中のタブ（ユニットの記録・看護の記録・写真） */
+.cm-subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.cm-subtabs button { flex: 1 1 140px; min-height: 52px; padding: 6px 10px; border: 3px solid var(--blue); border-radius: 999px; background: #fff; color: var(--blue); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.cm-subtabs button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.cm-year { margin: 18px 2px 4px; font-size: 1.15rem; }
+.cm-month { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin: 8px 0; padding: 0 12px; }
+.cm-month[open] { padding-bottom: 12px; }
+.cm-month summary { min-height: 52px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; font-size: 1.1rem; }
+.cm-note { margin-top: 8px; }
+.cm-vid { position: relative; }
+.cm-vid video { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 2px solid var(--line); background: #000; }
+
+/* 写真・動画の一覧（選んで消す） */
+.cm-gtools .np-actions { flex-wrap: wrap; }
+.cm-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.cm-gitem { position: relative; background: var(--card); border: 3px solid var(--line); border-radius: 14px; overflow: hidden; }
+.cm-gitem.on { border-color: var(--red); box-shadow: 0 0 0 3px rgba(198,40,40,.25); }
+.cm-gimg { display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; border: none; background: #000; cursor: zoom-in; position: relative; }
+.cm-gimg img, .cm-gimg video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cm-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.7); pointer-events: none; }
+.cm-gsel { position: absolute; top: 6px; left: 6px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; background: rgba(0,0,0,.35); color: #fff; font-size: 1.4rem; font-weight: 800; cursor: pointer; }
+.cm-gsel[aria-pressed="true"] { background: var(--red); }
+.cm-gcap { padding: 6px 8px; font-size: .9rem; font-weight: 700; line-height: 1.4; }
+.cm-gcap small { color: var(--muted); }
+.cm-nurse { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 8px; background: #1565c0; color: #fff; font-size: .8rem; }
+
+/* ユニット移動 */
+.cm-mrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 2px dashed var(--line); margin-top: 8px; }
+.cm-mrow .btn { min-height: 48px; padding: 4px 14px; flex: none; }
+
+.cm-vbox { max-width: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center; }
+.cm-vbox img, .cm-vbox video { max-width: 100vw; max-height: 100vh; object-fit: contain; }
+.np-pick:disabled { opacity: .45; cursor: not-allowed; }

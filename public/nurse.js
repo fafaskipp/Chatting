@@ -8,7 +8,7 @@
   const AUTHOR_KEY = 'kaigo-nurse-author-v2';
   const TABS = { check: 'チェックリスト', memo: 'メモ', history: '履歴' };
   const REPEATS = [['daily', '毎日（終了まで）'], ['today', '今日のみ'], ['3d', '3日間'], ['1w', '1週間']];
-  const REASONS = { healed: '治癒', stopped: '中止', period: '期間終了' };
+  const REASONS = { healed: '治癒', stopped: '中止', period: '期間終了', discharged: '退所' };
   const ARM_MS = 3500; // 2回目を押すまでの時間
 
   const $ = (s) => document.querySelector(s);
@@ -307,6 +307,8 @@
       <div class="np-by">記入：${esc(m.author)}${edited}</div>
     </div>`;
   }
+  // 退所した人：中身は出さず、記録がケアマネジャーに移ったことだけ知らせる
+  const gone = (r) => `<div class="np-gone"><b>🚪 退所しました${r.dischargedAt ? `（${esc(fmt(r.dischargedAt, false))}）` : ''}</b>この方の記録（看護の記録をふくむ）はケアマネジャーに移りました。見られるのはケアマネジャーだけです。</div>`;
   function memoView() {
     const s = state.memos;
     if (!s) return '<p class="np-empty">読み込み中…</p>';
@@ -315,7 +317,9 @@
       .map((r) => {
         const k = `${r.unit}:${r.patientId}`;
         const all = state.open[k];
-        const body = all
+        const body = r.discharged
+          ? gone(r)
+          : all
           ? all.map((m, i) => memoBox(m, i === 0)).join('') + `<button type="button" class="btn sub np-morebtn" data-close="${esc(k)}">閉じる</button>`
           : memoBox(r.latest, true) + (r.count > 1 ? `<button type="button" class="btn sub np-morebtn" data-more="memo|${esc(k)}">もっと見る（${r.count - 1}件）</button>` : '');
         return `<article class="np-card"><div class="np-chead">${personHead(r)}<span class="np-count">${r.count}件</span></div>${body}</article>`;
@@ -341,7 +345,9 @@
       .map((r) => {
         const k = 'h:' + `${r.unit}:${r.patientId}`;
         const all = state.open[k];
-        const body = all
+        const body = r.discharged
+          ? gone(r)
+          : all
           ? all.map(periodBox).join('') + `<button type="button" class="btn sub np-morebtn" data-close="${esc(k)}">閉じる</button>`
           : periodBox(r.latest) + (r.count > 1 ? `<button type="button" class="btn sub np-morebtn" data-more="history|${esc(`${r.unit}:${r.patientId}`)}">もっと見る（${r.count - 1}件）</button>` : '');
         return `<article class="np-card"><div class="np-chead">${personHead(r)}<span class="np-count">${r.count}件</span></div>${body}</article>`;
@@ -582,7 +588,7 @@
   }
   const findMemo = (id) => {
     if (!state.memos) return null;
-    for (const r of state.memos.residents) if (r.latest.id === id) return r.latest;
+    for (const r of state.memos.residents) if (r.latest && r.latest.id === id) return r.latest;
     for (const list of Object.values(state.open)) for (const m of list) if (m.id === id && m.type !== undefined) return m;
     return null;
   };
