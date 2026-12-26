@@ -184,15 +184,17 @@ sudo systemctl start kaigo-nikki
 sudo systemctl stop kaigo-nikki
 cd ~
 cp KaigoNikki/units.json units.json.bak
+cp KaigoNikki/nurse.json nurse.json.bak 2>/dev/null
 curl -L -o kaigo.zip https://github.com/fafaskipp/Chatting/archive/refs/heads/kaigo-multi-unit.zip
 unzip -q kaigo.zip
 cp -r Chatting-kaigo-multi-unit/. KaigoNikki/
 cp units.json.bak KaigoNikki/units.json
+[ -f nurse.json.bak ] && cp nurse.json.bak KaigoNikki/nurse.json
 rm -rf kaigo.zip Chatting-kaigo-multi-unit
 cd ~/KaigoNikki && sudo bash setup-linux.sh
 ```
 
-Folder `data` tidak ikut tertimpa, karena ZIP tidak berisi folder `data`. `units.json` disimpan dulu lalu dikembalikan. Sebaiknya backup ke flashdisk dulu sebelum update.
+Folder `data` tidak ikut tertimpa, karena ZIP tidak berisi folder `data`. `units.json` (daftar unit) dan `nurse.json` (pengaturan halaman perawat) disimpan dulu lalu dikembalikan. Sebaiknya backup ke flashdisk dulu sebelum update.
 
 ## Terjemahan otomatis (opsional)
 

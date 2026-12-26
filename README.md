@@ -4,6 +4,30 @@ Aplikasi web catatan harian untuk pekerjaan kaigo. Berjalan **offline** di satu 
 
 > **Proyek ini terpisah dari versi lama "1 server = 1 unit".** Di sini **1 server melayani 8 unit sekaligus**, dan catatan tiap unit disimpan **terpisah** (pasien, catatan, agenda, foto, tempat sampah, dan backup masing-masing). Satu unit tidak bisa melihat atau mengubah data unit lain, kecuali dengan membuka halaman unit itu.
 
+## ⬇️ Download & 🔄 update
+
+**Versi yang dipakai di fasilitas** ada di branch `kaigo-multi-unit`:
+https://github.com/fafaskipp/Chatting/archive/refs/heads/kaigo-multi-unit.zip
+
+> Jangan memakai tombol "Code → Download ZIP" di halaman depan GitHub: branch yang terbuka di sana adalah versi lama.
+
+| Komputer server | Pasang pertama kali | Update |
+|---|---|---|
+| Windows | [SETUP-WINDOWS.md](SETUP-WINDOWS.md) Langkah 1–4 | download ZIP, lalu klik dua kali **`update.bat`**. Kalau ada masalah: **`rollback.bat`** ([penjelasan](SETUP-WINDOWS.md#update-ke-versi-baru)) |
+| Linux | [SETUP-LINUX.md](SETUP-LINUX.md) Langkah 1–3 | [perintah update](SETUP-LINUX.md#update-ke-versi-baru) |
+| Raspberry Pi | [SETUP-RASPBERRY-PI.md](SETUP-RASPBERRY-PI.md) Langkah 1–5 | [perintah update](SETUP-RASPBERRY-PI.md#update-ke-versi-baru) |
+
+Yang **tidak boleh tertimpa** saat update: folder `data/` (semua catatan dan foto), `units.json`, dan `nurse.json`. `update.bat` dan perintah di atas sudah menjaganya. Backup ke flashdisk dulu sebelum update. Setelah update, tekan Ctrl+Shift+R di browser kalau tampilannya masih lama.
+
+**Mencoba branch lain tanpa menyentuh server asli** (contoh: tampilan baru `redesign-care-nurse`), di folder baru, dengan data dummy dan port 3001:
+```bash
+git clone -b redesign-care-nurse https://github.com/fafaskipp/Chatting.git kaigo-coba
+cd kaigo-coba
+node tools/seed-year-demo.js
+KAIGO_DEMO=1 DATA_DIR=data-demo PORT=3001 node server.js
+```
+Mengambil perubahan terbaru di folder itu: hentikan server (Ctrl+C), `git pull`, lalu jalankan lagi baris terakhir. Tanpa git: ganti nama branch di link ZIP di atas.
+
 ## Login (10 akun)
 Membuka aplikasi selalu ke **halaman login**: pilih tombol akun, lalu ketik password.
 
