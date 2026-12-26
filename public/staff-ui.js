@@ -3,6 +3,15 @@
 // ・ユニットは「色・形・名前」の3つで見分ける（日本語が読みにくい人・色が見分けにくい人のため）
 // ・units.json の id に合う絵がないときは、ユニットの色の丸を出す
 window.StaffUI = (function () {
+  // 上の「ログアウト」ボタン（看護師・ケアマネジャーのページ）
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('.np-logout')) return;
+    if (!confirm('ログアウトしますか？')) return;
+    try {
+      await fetch('/api/logout', { method: 'POST' });
+    } catch {}
+    location.href = '/login.html';
+  });
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ROUND = 'M3.5 13a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0Z';
   const LEAF = 'M12 7C12 4 14 2.5 17.5 2.5 17 5.5 15 7 12 7Z';

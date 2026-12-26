@@ -318,10 +318,19 @@ async def staff_unit_shots(br, who):
     await p.context.close()
 
 
+async def pick_author(p):
+    # 看護師ページは、開くたびに記入者をえらぶ窓が出る
+    if await p.locator('#np-newname').count():
+        await p.fill('#np-newname', '看護 佐藤')
+        await p.click('[data-nameok]')
+        await p.wait_for_timeout(300)
+
+
 async def nurse_shots(br):
     p = await page_for(br, 'nurse')
     await p.goto(B + '/nurse.html')
     await p.wait_for_timeout(2000)
+    await pick_author(p)
     await shot(p, 'n-check', [('.np-tabs', 1), ('#np-author', 2), ('.np-filter.units', 3), ('.np-task', 4), ('#np-add', 5, {'pos': 'l'})])
     await p.locator('.np-task').first.scroll_into_view_if_needed()
     await shot(p, 'n-card', [('.np-task .np-circle', 1), ('.np-task [data-edittask]', 2)], clip=['.np-task'], pad=34)
@@ -330,6 +339,7 @@ async def nurse_shots(br):
     await shot(p, 'n-add', [], clip=['#np-sheet'], pad=6, maxh=1400)
     await p.goto(B + '/nurse.html')
     await p.wait_for_timeout(1500)
+    await pick_author(p)
     await p.locator('[data-edittask]').first.click()
     await p.wait_for_timeout(900)
     await shot(p, 'n-edit', [('#np-main button', 1, {'text': '今日の分をおわりにする', 'pos': 'l'}), ('#np-main button', 2, {'text': '内容や時間を直す', 'pos': 'l'}),
@@ -337,6 +347,7 @@ async def nurse_shots(br):
                              ('[data-end]', 5, {'pos': 'l'}), ('[data-end]', None, {'nth': 1})])
     await p.goto(B + '/nurse.html')
     await p.wait_for_timeout(1200)
+    await pick_author(p)
     await p.click('[data-tab=memo]')
     await p.wait_for_timeout(1000)
     await shot(p, 'n-memo', [('.np-filter.units', 1), ('[data-more]', 2)])

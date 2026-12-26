@@ -155,18 +155,28 @@
     if (!name) renderSheet();
   }
   // 名前をえらぶ窓。next：えらんだあとに続けてすること
-  function askName(next) {
+  // required：このページを開いたとき。だれが書くかを、毎回たしかめる（やめるボタンなし。Esc でも閉じない）
+  function askName(next, required) {
     askName.next = next || null;
+    askName.required = Boolean(required);
     const list = names();
-    $('#np-pop').innerHTML = `<section role="dialog" aria-modal="true" aria-label="記入者をえらぶ"><h2>あなたの名前は？</h2>
-      ${list.length ? `<div class="st-names">${list.map((n) => `<button type="button" class="btn line" data-name="${esc(n)}" data-nofurigana>${esc(n)}</button>`).join('')}</div>` : ''}
+    const cur = author();
+    const keep = required && cur ? `<p class="np-note" style="margin:0">今の記入者は <b>${esc(cur)}</b> です。あなたですか？</p>
+      <div class="np-actions" style="justify-content:flex-start"><button type="button" class="btn" data-name="${esc(cur)}" data-nofurigana>はい、${esc(cur)} です</button></div>
+      <p class="np-note" style="margin:0">ちがうときは、下から自分の名前をえらんでください。</p>` : '';
+    const others = list.filter((n) => !(required && n === cur));
+    $('#np-pop').innerHTML = `<section role="dialog" aria-modal="true" aria-label="記入者をえらぶ"><h2>${required ? '記入者（あなたの名前）をえらんでください' : 'あなたの名前は？'}</h2>
+      ${required && !cur ? '<p class="np-note" style="margin:0">チェックリストやメモに、だれがしたかを残すためです。</p>' : ''}
+      ${keep}
+      ${others.length ? `<div class="st-names">${others.map((n) => `<button type="button" class="btn line" data-name="${esc(n)}" data-nofurigana>${esc(n)}</button>`).join('')}</div>` : ''}
       <label>${list.length ? 'ここにない人は、名前を書く' : '名前を書く（次からは押すだけでえらべます）'}<input id="np-newname" class="np-input" maxlength="30" autocomplete="off"></label>
-      <div class="np-actions"><button type="button" class="btn sub" data-popclose>やめる</button><button type="button" class="btn" data-nameok>この名前にする</button></div></section>`;
+      <div class="np-actions">${required ? '' : '<button type="button" class="btn sub" data-popclose>やめる</button>'}<button type="button" class="btn" data-nameok>この名前にする</button></div></section>`;
     $('#np-pop').hidden = false;
     if (!list.length) $('#np-newname').focus();
   }
   function closePop() {
     askName.next = null;
+    askName.required = false;
     leave.next = null;
     $('#np-pop').hidden = true;
     $('#np-pop').innerHTML = '';
@@ -1004,7 +1014,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!$('#np-viewer').hidden) $('#np-viewer').hidden = true;
-      else if (!$('#np-pop').hidden) closePop();
+      else if (!$('#np-pop').hidden && !askName.required) closePop();
       else if (state.sheet) leave(closeSheet);
       else if (state.detail) leave(closeDetail);
     }
@@ -1036,6 +1046,8 @@
     state.author = readAuthor();
     showAuthor();
     await loadTab();
+    // 看護師ページを開くたびに（ホームからもどったときも）、記入者をたしかめる
+    askName(null, true);
   })();
   // ときどき読みなおす（入力の画面を開いているとき・文字を入れているときはしない）
   setInterval(() => {

@@ -3,7 +3,7 @@
 #   python3 tools/manual/flyers.py   → docs/oshirase-unit-ja.pdf / oshirase-nurse-ja.pdf / oshirase-care-ja.pdf
 # ・やさしい日本語。漢字には、はじめて出たところにだけ ふりがなをつける
 # ・くわしいことは、アプリの「📖 マニュアル」と「❓」にある、と書く
-# ・写真は tools/manual/shots/（capture.py でとったもの）を使う
+# ・写真は入れない（番号つきの写真は、この紙だけでは意味がわからないため）
 import asyncio
 import base64
 import io
@@ -68,28 +68,34 @@ CSS = f'''
 @page {{ size: A4; margin: 0; }}
 * {{ box-sizing: border-box; }}
 body {{ margin: 0; color: #1b2430; font-family: "BIZ UDPGothic Kaigo", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif; background: #eef1f5; }}
-.page {{ width: 210mm; height: 297mm; margin: 0 auto; background: #fff; padding: 11mm 12mm 8mm; display: flex; flex-direction: column; gap: 3.2mm; overflow: hidden; }}
-ruby rt {{ font-size: 45%; font-weight: 400; color: #445; }}
+.page {{ width: 210mm; height: 297mm; margin: 0 auto; background: #fff; padding: 6mm 11mm 4mm; display: flex; flex-direction: column; gap: 2mm; overflow: hidden; }}
+ruby rt {{ font-size: 40%; font-weight: 400; color: #445; line-height: 1; }}
+ruby {{ line-height: 1; }}
 .top {{ display: flex; justify-content: space-between; align-items: baseline; font-size: 10pt; font-weight: 700; color: #1f5fd1; letter-spacing: .08em; }}
 .top span:last-child {{ color: #556070; font-weight: 400; letter-spacing: 0; }}
-h1 {{ margin: 0; font-size: 23pt; line-height: 1.35; padding-bottom: 2.5mm; border-bottom: 1px solid #d8dee6; position: relative; }}
+h1 {{ margin: 0; font-size: 19pt; line-height: 1.3; padding-bottom: 1.6mm; border-bottom: 1px solid #d8dee6; position: relative; }}
 h1::after {{ content: ""; position: absolute; left: 0; bottom: -2px; width: 18mm; height: 3px; background: #1f5fd1; }}
 h1 small {{ display: block; font-size: 12.5pt; font-weight: 400; color: #556070; }}
-h2 {{ margin: 0 0 1.6mm; font-size: 13.5pt; display: flex; align-items: center; gap: 2.5mm; }}
+h2 {{ margin: 0 0 1.2mm; font-size: 12.5pt; display: flex; align-items: center; gap: 2.5mm; }}
 h2 .no {{ width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #1f5fd1; color: #fff; display: grid; place-items: center; font-size: 11pt; flex: none; }}
-.new {{ display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm 4mm; }}
-.new .c {{ border: 1px solid #d8dee6; border-radius: 2.5mm; padding: 2mm 3mm; font-size: 10.5pt; line-height: 1.5; }}
+.new {{ display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 4mm; }}
+.new .c {{ border: 1px solid #d8dee6; border-radius: 2.5mm; padding: 1.1mm 3mm; font-size: 10pt; line-height: 1.42; }}
 .new .c b.h {{ display: block; font-size: 11.5pt; margin-bottom: .6mm; }}
 .new .c .tag {{ display: inline-block; font-size: 8pt; font-weight: 700; color: #fff; background: #1f5fd1; border-radius: 1.5mm; padding: 0 1.6mm; margin-right: 1.5mm; vertical-align: 1px; }}
 .row {{ display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }}
-.menu {{ width: 100%; border-collapse: collapse; font-size: 10.5pt; }}
-.menu td {{ padding: 1mm 2mm; border-bottom: 1px solid #e3e8ef; vertical-align: top; line-height: 1.45; }}
+.menu {{ width: 100%; border-collapse: collapse; font-size: 10pt; }}
+.menu td {{ padding: .5mm 2mm; border-bottom: 1px solid #e3e8ef; vertical-align: top; line-height: 1.45; }}
 .menu td:first-child {{ white-space: nowrap; font-weight: 700; width: 1%; }}
 .shot {{ display: block; max-width: 100%; height: auto; border: 1px solid #c4ccd7; border-radius: 2mm; margin: 0 auto; }}
-.rules {{ background: #fdf1f1; border-left: 4px solid #c62828; border-radius: 2mm; padding: 2.2mm 4mm; font-size: 10.5pt; line-height: 1.55; }}
+.rules {{ background: #fdf1f1; border-left: 4px solid #c62828; border-radius: 2mm; padding: 1.8mm 4mm; font-size: 10pt; line-height: 1.5; }}
 .rules b.h {{ color: #c62828; display: block; font-size: 11pt; margin-bottom: .5mm; }}
 .rules ul {{ margin: 0; padding-left: 4.5mm; }}
-.more {{ margin-top: auto; display: flex; gap: 4mm; align-items: center; background: #eef3fc; border-left: 4px solid #1f5fd1; border-radius: 2mm; padding: 2.5mm 4mm; font-size: 11pt; line-height: 1.5; }}
+.help {{ }}
+.hows {{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.8mm 3mm; }}
+.how {{ border: 1px solid #d8dee6; border-radius: 2.5mm; padding: 1.1mm 3mm; font-size: 10pt; line-height: 1.42; }}
+.how b.h {{ display: block; font-size: 11pt; margin-bottom: .4mm; }}
+.how ol {{ margin: 0; padding-left: 5mm; }}
+.more {{ display: flex; gap: 4mm; align-items: center; background: #eef3fc; border-left: 4px solid #1f5fd1; border-radius: 2mm; padding: 2.5mm 4mm; font-size: 11pt; line-height: 1.5; }}
 .more .big {{ font-size: 22pt; line-height: 1; }}
 footer {{ display: flex; justify-content: space-between; font-size: 8.5pt; color: #556070; border-top: 1px solid #d8dee6; padding-top: 1.5mm; }}
 @media screen {{ .page {{ margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.15); }} }}
@@ -105,51 +111,64 @@ def menu(rows):
     return '<table class="menu">' + ''.join(f'<tr><td>{a}</td><td>{b}</td></tr>' for a, b in rows) + '</table>'
 
 
-def page(who, sub, news, menu_title, menu_rows, shot, rules):
+def steps(title, items):
+    return f'<div class="how"><b class="h">{title}</b><ol>' + ''.join(f'<li>{x}</li>' for x in items) + '</ol></div>'
+
+
+def page(who, sub, news, menu_title, menu_rows, shot, rules, hows=()):
     body = f'''<div class="page">
-  <div class="top"><span>アップデートのお知らせ</span><span>介護日記（8ユニット版）　{DATE}</span></div>
-  <h1>{who}<small>{sub}</small></h1>
+  <h1>{who}<small>介護日記 アップデートのお知らせ（{DATE}）：{sub}</small></h1>
   <section><h2><span class="no">1</span>新しくなったこと</h2><div class="new">{''.join(card(*n) for n in news)}</div></section>
-  <section><h2><span class="no">2</span>{menu_title}</h2><div class="row"><div>{menu(menu_rows)}</div><div>{shot}</div></div></section>
+  <section><h2><span class="no">2</span>{menu_title}</h2>{menu(menu_rows)}</section>
+  <section><h2><span class="no">3</span>よく使う手順</h2><div class="hows">{''.join(steps(*h) for h in hows)}</div></section>
   <div class="rules"><b class="h">大事なこと</b><ul>{''.join(f'<li>{r}</li>' for r in rules)}</ul></div>
-  <div class="more"><span class="big">📖</span><span>くわしいことは、アプリの <b>ホーム → 📖 マニュアル</b> を見てください。<br>画面の上の <b>❓</b> を押すと、その画面の使い方が出ます。わからないときは、聞いてください。</span></div>
-  <footer><span>介護日記　{who}</span><span>この紙は 配布用です</span></footer>
+  <section class="help"><h2><span class="no">4</span>わからないときは</h2><div class="new">{card(*MANUAL)}{card(*GUIDE)}</div></section>
+  <footer style="margin-top:auto"><span>介護日記（8ユニット版）　{who}</span><span>{DATE}</span></footer>
 </div>'''
     return f'<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>アップデートのお知らせ {who}</title><style>{CSS}</style></head><body>{furi(body)}</body></html>'
 
 
-# 3人に共通のこと
+FBHOW = ('ご意見を書く', ['ホームの「💬 ご意見ボックス」', '右下の「✏️ 書く」', '種類をえらんで、題名を書く', '「📮 送る」'])
+
+# 3人に共通のこと：わからないときの助け
+MANUAL = ('全員', '📖 マニュアル', 'ホームのいちばん下。写真つきで、ぜんぶの使い方がのっています。「⬇ PDF・印刷」で紙にもできます。')
+GUIDE = ('全員', '❓ 使い方ガイド', '画面の上の「❓」（使い方）を押すと、その画面の使い方が出ます。光るボタンを押してためせます（記録は残りません）。')
+
 LOGIN = ('全員', 'はじめてのログイン', 'はじめのパスワードでログインすると、新しいパスワードを決める画面が出ます。IDと同じパスワードは使えません。')
-FB = ('全員', '💬 ご意見ボックス', 'アプリの困りごと・希望・要望を書けます。👍 賛成・👎 反対、コメントもできます。書いた人の名前は出ません。')
-SPLIT = ('全員', 'ヒヤリハットと事故', '2つのボタンが別々になりました。評価・まとめ・月次報告の数も、別々に出ます。')
+FB = ('全員', '💬 ご意見ボックス', 'アプリの困りごと・希望・要望を書けます。書いた人の名前は出ず、ユニットの名前だけ出ます。')
+SPLIT = ('全員', 'ヒヤリハットと事故', '2つのボタンが別々になりました。数も別々に出ます。')
 
 
 def unit():
     news = [
         LOGIN,
-        ('', '🌙 夜勤のペア', '開けるのは、自分のユニットと、夜勤のペアのユニットだけです。ペアの記録は、見る・書く・自分が書いた記録を直す ことができます。消すことはできません。'),
-        ('', '✏️ 修正の記録', '直した記録には「修正 N回」が出ます。押すと、前の内容が見られます。'),
-        ('', '🗑 消した記録', 'ゴミ箱に30日あります。そのあとも記録は消えず、ケアマネジャーが見られます。'),
+        ('', '🌙 夜勤のペア', '開けるのは、自分のユニットと夜勤のペアだけ。ペアの記録は 見る・書く・自分の記録を直す ができます（消せません）。'),
+        ('', '✏️ 直した記録・🗑 消した記録', '直した記録には「修正 N回」が出て、前の内容が見られます。消した記録はゴミ箱に30日。そのあとも消えず、ケアマネジャーが見られます。'),
         SPLIT,
         FB,
     ]
     rows = [
-        ('＋ 記録を書く', 'いつも ここから書きます'),
-        ('📅 日付', '日ごとの記録。いちばん下に 夜勤のペアのボタン'),
-        ('👤 利用者', 'その人の記録だけ'),
-        ('🗓 予定', 'カレンダー'),
-        ('📝 評価・📊 まとめ', '1か月の数とグラフ'),
-        ('⚙️ 管理', '利用者の登録・退所（ユニットの名前は、もう変えられません）'),
-        ('🗑 ゴミ箱', '消した記録をもどす'),
-        ('🏠 ホーム', '📖 マニュアル・💬 ご意見ボックス'),
+        ('＋ 記録を書く', '右上のオレンジのボタン。いつも ここから書きます。'),
+        ('📅 日付', '今日・昨日・1週間…の記録。いちばん下に 夜勤のペアのボタン。'),
+        ('👤 利用者', '名前を押すと、その人の記録だけ出ます。'),
+        ('🗓 予定', 'カレンダー。「＋ 予定を入れる」で追加します。'),
+        ('📝 評価・📊 まとめ', '1か月のヒヤリハット・事故・重要の数とグラフ。'),
+        ('⚙️ 管理', '利用者の登録・退所（ユニットの名前とペアは変えられません）。'),
+        ('🗑 ゴミ箱', '消した記録を「元に戻す」でもどせます（30日まで）。'),
+        ('💬 ご意見ボックス', 'アプリの困りごと・希望・要望を書く。👍 賛成・👎 反対・コメントもできます。'),
     ]
-    rules = ['入居者さんの名前は、ご意見ボックスに書かないでください。', 'パスワードを忘れたら、ケアマネジャーに言ってください。6けたの仮のパスワードをもらえます。', 'ペアのユニットに書いたら、口でも伝えましょう。']
-    return page('ユニットのみなさんへ', '夜勤のペア・修正の記録・ご意見ボックスが 新しくなりました', news, 'メニューの見かた', rows, img('u-home', 54), rules)
+    hows = [
+        ('記録を書く', ['「＋ 記録を書く」', 'だれの記録か・種類を押す', '内容と自分の名前（大事なら ⭐ 重要）', '「💾 保存する」']),
+        ('まちがえたとき', ['記録の「✏️ 直す」', '書きなおして「💾 保存する」', '消す：「🗑 消す」→ ゴミ箱へ', 'ゴミ箱の「元に戻す」でもどる']),
+        FBHOW,
+    ]
+    rules = ['ご意見ボックスに、入居者さんの名前は書かないでください。', 'パスワードを忘れたら、ケアマネジャーへ（6けたの仮のパスワードをもらえます）。', 'ペアのユニットに書いたら、口でも伝えましょう。']
+    return page('ユニットのみなさんへ', '夜勤のペア・修正の記録・ご意見ボックスが 新しくなりました', news, 'メニューの見かた', rows, '', rules, hows)
 
 
 def nurse():
     news = [
-        ('看護師', '🩺 新しい看護師ページ', '左にメニュー（スマホは下）：チェックリスト・メモ・履歴。字が 大きく、読みやすく なりました。'),
+        ('看護師', '🩺 新しい看護師ページ', '左にメニュー（スマホは下）：チェックリスト・メモ・履歴。開くたびに 記入者をえらびます。右上に「ログアウト」。'),
         ('看護師', '✅ チェックリスト', 'まだの作業が 上。時間をすぎた作業は 赤。やったら ○ を押す。取り消しは ✓ を2回。'),
         ('看護師', '📷 くわしく', '今日の分をおわりにする・内容や時間を直す・作業を追加・写真（何枚も。前の写真とくらべられる）・治った／中止。'),
         ('全員', '👀 ユニットの記録', '全部のユニットを見る・書く ことができます。直せるのは自分の分だけ。消すことはできません。'),
@@ -157,38 +176,48 @@ def nurse():
         FB,
     ]
     rows = [
-        ('✅ チェックリスト', '今日の作業。ユニット・種類でしぼる'),
-        ('＋ 作業を追加', 'だれ → 種類 → 内容 → いつ → いつまで'),
-        ('くわしく', '写真・直す・終える'),
-        ('治った・中止', '2回押すと 履歴へ（消えません）'),
-        ('📝 メモ', '利用者ごとのメモ'),
-        ('📜 履歴', '終わった作業と写真'),
-        ('🏠 ホーム', 'ユニットの記録・📖 マニュアル・💬 ご意見'),
+        ('✅ チェックリスト', '今日の作業。まだの作業が上。ユニット・種類でしぼれます。数字は まだの数。'),
+        ('＋ 作業を追加', 'だれ → 種類 → 内容 → いつ（朝・昼・夕・時間）→ いつまで（毎日・今日だけ・3日・1週間）。'),
+        ('くわしく', '作業の右のボタン。写真・内容や時間を直す・作業を追加・治った／中止。'),
+        ('📝 メモ', '利用者ごとのメモ。「前のメモを見る」で、その人の全部。'),
+        ('📜 履歴', '終わった作業と、その写真。'),
+        ('🏠 ホーム', '全部のユニットの記録・この1週間の大事なこと・📖 マニュアル。'),
+        ('💬 ご意見ボックス', 'アプリの困りごと・希望・要望を書く。👍 賛成・👎 反対・コメントもできます。'),
     ]
-    rules = ['看護師ページの内容は、看護師だけが見られます。', '記入者（自分の名前）は、7時と20時に消えます。そのたびに えらびます。', 'パスワードを忘れたら、ケアマネジャーに言ってください。']
-    return page('看護師のみなさんへ', '看護師ページが 新しい見た目に なりました', news, 'メニューの見かた', rows, img('n-check', 64), rules)
+    hows = [
+        ('作業をおえる', ['記入者（自分の名前）をえらぶ', 'やった作業の ○ を押す → ✓', 'まちがえたら ✓ を2回押す']),
+        ('処置を終える', ['作業の「くわしく」', '「治った」か「中止」を2回押す', '履歴に移る（写真も残る）']),
+        FBHOW,
+    ]
+    rules = ['看護師ページの内容は、看護師だけが見られます。', '看護師ページを開くたびに、記入者（自分の名前）をえらびます。終わったら、右上の「ログアウト」を押します。', 'パスワードを忘れたら、ケアマネジャーに言ってください。']
+    return page('看護師のみなさんへ', '看護師ページが 新しい見た目に なりました', news, 'メニューの見かた', rows, '', rules, hows)
 
 
 def care():
     news = [
-        ('ケアマネ', '🗂 新しいケアマネジャーのページ', '左にメニュー（スマホは下）。月次報告は、数字のカードを押すと グラフが変わります。'),
+        ('ケアマネ', '🗂 新しいケアマネジャーのページ', '左にメニュー（スマホは下）、右上に「ログアウト」。月次報告は数字を押すとグラフが変わります。'),
         ('ケアマネ', '💬 ご意見の状態', '受付 → 検討中 → 承認 → 対応中 → 完了、または 却下（理由が必要）。🖨 印刷で、リーダー会議の紙が作れます。'),
         ('ケアマネ', '🔑 アカウント', '全員の名前を変える・パスワードをリセットする（6けたの仮のパスワード）。'),
-        ('ケアマネ', '⚙️ 設定', '退所した方の記録の保存期間（はじめは5年）と、夜勤のペア。'),
-        ('ケアマネ', '🗑 削除記録', 'ユニットで消された記録と、修正の記録を見られます（見るだけ）。'),
+        ('ケアマネ', '⚙️ 設定', '退所した方の記録の保存期間（はじめは5年）と夜勤のペア。'),
+        ('ケアマネ', '🗑 削除記録', 'ユニットで消された記録と修正の記録を見られます。'),
         LOGIN,
     ]
     rows = [
-        ('📄 月次報告', '月・年度の報告。開いて印刷・PDF（毎月1日に自動）'),
-        ('💬 ご意見', '状態を変える・非表示・🖨 印刷'),
-        ('🚪 退所者', '記録を見る・再入所・すべて削除（保存期間のあと）'),
-        ('🔀 移動', 'ユニットを移る（記録ごと）'),
-        ('🗑 削除記録', '消された記録を見る'),
-        ('🔑 アカウント', '名前・パスワードのリセット'),
-        ('⚙️ 設定', '保存期間・夜勤のペア'),
+        ('📄 月次報告', '月次・年度 → 年と月 → 「開いて印刷」か「PDF」。毎月1日に自動で作ります。'),
+        ('💬 ご意見', 'ご意見を開いて、状態を変える・コメント・非表示。「🖨 印刷」でリーダー会議の紙。'),
+        ('🚪 退所者', '記録と写真を見る・再入所。すべて削除は保存期間のあと。'),
+        ('🔀 移動', '入所中の方を、記録ごと別のユニットへ。'),
+        ('🗑 削除記録', 'ユニットで消された記録と、修正の記録（見るだけ）。'),
+        ('🔑 アカウント', '全員の名前を変える・パスワードをリセットする。'),
+        ('⚙️ 設定', '保存期間（はじめは5年）・夜勤のペア。どちらも2回押して保存。'),
+    ]
+    hows = [
+        ('パスワードを忘れた人がいたら', ['「アカウント」を開く', '「パスワードをリセット」を2回', '6けたの数字を本人に口で伝える', '「伝えたので閉じる」']),
+        ('ご意見をリーダー会議に出す', ['「ご意見」で「検討中」にする', '「🖨 印刷」で紙にする', '会議で話し合う', '「承認」か「却下」（理由）']),
+        ('月次報告を印刷する', ['「月次報告」を開く', '月次か年度をえらぶ', '年と月をえらぶ', '「開いて印刷」']),
     ]
     rules = ['仮のパスワードは、本人に口で伝えます。紙に書いて置かないでください。', '自分のパスワードを忘れたら、サーバーのパソコンで reset-password.bat をダブルクリックします。', 'サーバーのパソコンは、Windowsのパスワードで鍵をかけておきます。']
-    return page('ケアマネジャーのみなさんへ', 'ケアマネジャーのページに アカウント・ご意見の印刷が 加わりました', news, 'メニューの見かた', rows, img('k-tabs', 64), rules)
+    return page('ケアマネジャーのみなさんへ', 'ケアマネジャーのページに アカウント・ご意見の印刷が 加わりました', news, 'メニューの見かた', rows, '', rules, hows)
 
 
 async def make(files):
