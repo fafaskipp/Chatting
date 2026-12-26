@@ -4,7 +4,7 @@
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 body { margin: 0; color: #1b2430; font-family: "BIZ UDPGothic Kaigo", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif; background: #eef1f5; }
-.page { width: 210mm; height: 297mm; margin: 0 auto; background: #fff; padding: 6mm 11mm 4mm; display: flex; flex-direction: column; gap: 2mm; overflow: hidden; }
+.page { width: 210mm; height: 297mm; margin: 0 auto; background: #fff; padding: 5mm 11mm 3.5mm; display: flex; flex-direction: column; gap: 1.5mm; overflow: hidden; }
 ruby rt { font-size: 40%; font-weight: 400; color: #445; line-height: 1; }
 ruby { line-height: 1; }
 .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 10pt; font-weight: 700; color: #1f5fd1; letter-spacing: .08em; }
@@ -19,11 +19,11 @@ h2 .no { width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #1f5fd1; c
 .new .c b.h { display: block; font-size: 11.5pt; margin-bottom: .6mm; }
 .new .c .tag { display: inline-block; font-size: 8pt; font-weight: 700; color: #fff; background: #1f5fd1; border-radius: 1.5mm; padding: 0 1.6mm; margin-right: 1.5mm; vertical-align: 1px; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }
-.menu { width: 100%; border-collapse: collapse; font-size: 10pt; }
-.menu td { padding: .5mm 2mm; border-bottom: 1px solid #e3e8ef; vertical-align: top; line-height: 1.45; }
-.menu td:first-child { white-space: nowrap; font-weight: 700; width: 1%; }
+.menu { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+.menu td { padding: .4mm 1.5mm; border-bottom: 1px solid #e3e8ef; vertical-align: top; line-height: 1.45; }
+.menu td:first-child { font-weight: 700; width: 30%; }
 .shot { display: block; max-width: 100%; height: auto; border: 1px solid #c4ccd7; border-radius: 2mm; margin: 0 auto; }
-.rules { background: #fdf1f1; border-left: 4px solid #c62828; border-radius: 2mm; padding: 1.8mm 4mm; font-size: 10pt; line-height: 1.5; }
+.rules { background: #fdf1f1; border-left: 4px solid #c62828; border-radius: 2mm; padding: 1.3mm 4mm; font-size: 9.5pt; line-height: 1.42; }
 .rules b.h { color: #c62828; display: block; font-size: 11pt; margin-bottom: .5mm; }
 .rules ul { margin: 0; padding-left: 4.5mm; }
 .help { }
@@ -31,16 +31,31 @@ h2 .no { width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #1f5fd1; c
 .how { border: 1px solid #d8dee6; border-radius: 2.5mm; padding: 1.1mm 3mm; font-size: 10pt; line-height: 1.42; }
 .how b.h { display: block; font-size: 11pt; margin-bottom: .4mm; }
 .how ol { margin: 0; padding-left: 5mm; }
-.more { display: flex; gap: 4mm; align-items: center; background: #eef3fc; border-left: 4px solid #1f5fd1; border-radius: 2mm; padding: 2.5mm 4mm; font-size: 11pt; line-height: 1.5; }
+.more { display: flex; gap: 4mm; align-items: center; background: #eef3fc; border-left: 4px solid #1f5fd1; border-radius: 2mm; padding: 1.6mm 4mm; font-size: 10pt; line-height: 1.45; }
 .more .big { font-size: 22pt; line-height: 1; }
+.hero { border: 2px solid #1f5fd1; border-radius: 3mm; padding: 2.2mm 4.5mm 2.6mm; background: #f5f8fe; }
+.hero .kick { display: inline-block; font-size: 9pt; font-weight: 700; color: #fff; background: #c62828; border-radius: 1.5mm; padding: .3mm 2mm; letter-spacing: .05em; }
+.hero h2 { font-size: 16pt; margin: 1mm 0 .6mm; display: block; }
+.hero .lead { font-size: 10.5pt; line-height: 1.45; margin: 0 0 1.2mm; }
+.hero .pts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2mm; margin-bottom: 1.4mm; }
+.hero .pt { background: #fff; border: 1px solid #d3ddf0; border-radius: 2.5mm; padding: 1mm 2.4mm; font-size: 9.5pt; line-height: 1.38; }
+.hero .pt b { display: block; font-size: 11pt; margin-bottom: .4mm; }
+.flow { display: flex; align-items: stretch; gap: 1.2mm; font-size: 9.5pt; line-height: 1.35; }
+.flow .st { flex: 1; background: #fff; border: 1px solid #d3ddf0; border-radius: 2mm; padding: 1mm 1.8mm; }
+.flow .st b { display: block; color: #1f5fd1; font-size: 10pt; }
+.flow .ar { align-self: center; color: #1f5fd1; font-weight: 700; }
 footer { display: flex; justify-content: space-between; font-size: 8.5pt; color: #556070; border-top: 1px solid #d8dee6; padding-top: 1.5mm; }
 @media screen { .page { margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.15); } }
 </style></head><body><div class="page">
-  <h1><ruby>看護師<rt>かんごし</rt></ruby>のみなさんへ<small><ruby>介護日記<rt>かいごにっき</rt></ruby> アップデートのお知らせ（2026年12月）：看護師ページが <ruby>新<rt>あたら</rt></ruby>しい<ruby>見<rt>み</rt></ruby>た目に なりました</small></h1>
-  <section><h2><span class="no">1</span>新しくなったこと</h2><div class="new"><div class="c"><b class="h"><span class="tag">看護師</span>🩺 新しい看護師ページ</b><ruby>左<rt>ひだり</rt></ruby>にメニュー（スマホは<ruby>下<rt>した</rt></ruby>）：チェックリスト・メモ・<ruby>履歴<rt>りれき</rt></ruby>。<ruby>開<rt>ひら</rt></ruby>くたびに 記入者をえらびます。右<ruby>上<rt>うえ</rt></ruby>に「ログアウト」。</div><div class="c"><b class="h"><span class="tag">看護師</span>✅ チェックリスト</b>まだの<ruby>作業<rt>さぎょう</rt></ruby>が 上。<ruby>時間<rt>じかん</rt></ruby>をすぎた作業は <ruby>赤<rt>あか</rt></ruby>。やったら ○ を<ruby>押<rt>お</rt></ruby>す。<ruby>取<rt>と</rt></ruby>り<ruby>消し<rt>けし</rt></ruby>は ✓ を2<ruby>回<rt>かい</rt></ruby>。</div><div class="c"><b class="h"><span class="tag">看護師</span>📷 くわしく</b><ruby>今日<rt>きょう</rt></ruby>の<ruby>分<rt>ぶん</rt></ruby>をおわりにする・<ruby>内容<rt>ないよう</rt></ruby>や時間を<ruby>直<rt>なお</rt></ruby>す・作業を<ruby>追加<rt>ついか</rt></ruby>・<ruby>写真<rt>しゃしん</rt></ruby>（何枚も。<ruby>前<rt>まえ</rt></ruby>の写真とくらべられる）・<ruby>治<rt>なお</rt></ruby>った／<ruby>中止<rt>ちゅうし</rt></ruby>。</div><div class="c"><b class="h"><span class="tag"><ruby>全員<rt>ぜんいん</rt></ruby></span>👀 ユニットの<ruby>記録<rt>きろく</rt></ruby></b><ruby>全部<rt>ぜんぶ</rt></ruby>のユニットを見る・<ruby>書<rt>か</rt></ruby>く ことができます。直せるのは<ruby>自分<rt>じぶん</rt></ruby>の分だけ。<ruby>消<rt>け</rt></ruby>すことはできません。</div><div class="c"><b class="h"><span class="tag">全員</span>はじめてのログイン</b>はじめのパスワードでログインすると、新しいパスワードを<ruby>決<rt>き</rt></ruby>める<ruby>画面<rt>がめん</rt></ruby>が出ます。IDと同じパスワードは<ruby>使<rt>つか</rt></ruby>えません。</div><div class="c"><b class="h"><span class="tag">全員</span>💬 ご意見ボックス</b>アプリの<ruby>困<rt>こま</rt></ruby>りごと・<ruby>希望<rt>きぼう</rt></ruby>・<ruby>要望<rt>ようぼう</rt></ruby>を書けます。書いた<ruby>人<rt>ひと</rt></ruby>の<ruby>名前<rt>なまえ</rt></ruby>は出ず、ユニットの名前だけ出ます。</div></div></section>
-  <section><h2><span class="no">2</span>メニューの見かた</h2><table class="menu"><tr><td>✅ チェックリスト</td><td>今日の作業。まだの作業が上。ユニット・<ruby>種類<rt>しゅるい</rt></ruby>でしぼれます。<ruby>数字<rt>すうじ</rt></ruby>は まだの<ruby>数<rt>かず</rt></ruby>。</td></tr><tr><td>＋ 作業を追加</td><td>だれ → 種類 → 内容 → いつ（朝・昼・夕・時間）→ いつまで（毎日・今日だけ・3日・1週間）。</td></tr><tr><td>くわしく</td><td>作業の右のボタン。写真・内容や時間を直す・作業を追加・治った／中止。</td></tr><tr><td>📝 メモ</td><td><ruby>利用者<rt>りようしゃ</rt></ruby>ごとのメモ。「前のメモを見る」で、その人の全部。</td></tr><tr><td>📜 履歴</td><td>終わった作業と、その写真。</td></tr><tr><td>🏠 ホーム</td><td>全部のユニットの記録・この1週間の<ruby>大事<rt>だいじ</rt></ruby>なこと・📖 マニュアル。</td></tr><tr><td>💬 ご意見ボックス</td><td>アプリの困りごと・希望・要望を書く。👍 <ruby>賛成<rt>さんせい</rt></ruby>・👎 <ruby>反対<rt>はんたい</rt></ruby>・コメントもできます。</td></tr></table></section>
+  <h1><ruby>看護師<rt>かんごし</rt></ruby>のみなさんへ<small><ruby>介護日記<rt>かいごにっき</rt></ruby> アップデートのお知らせ（2026年12月）：ご意<ruby>見<rt>み</rt></ruby>ボックスと <ruby>新<rt>あたら</rt></ruby>しい看護師ページ</small></h1>
+  <section class="hero"><span class="kick">いちばん<ruby>大事<rt>だいじ</rt></ruby>なお知らせ</span>
+  <h2>💬 ご意見ボックス ができました</h2><p class="lead">このアプリは、みなさんの声で よくしていきます。8つのユニット すべての声を 聞かせてください。「ここが<ruby>使<rt>つか</rt></ruby>いにくい」「こんな機能がほしい」を、ぜひ<ruby>書<rt>か</rt></ruby>いてください。</p>
+  <div class="pts"><div class="pt"><b><ruby>名前<rt>なまえ</rt></ruby>は出ません</b>出るのは ユニットの名前だけ。安心して書けます。</div><div class="pt"><b>どのユニットの声も大事</b>👍 の<ruby>数<rt>かず</rt></ruby>は参考です。1つのユニットの声でも、大事な意見は <ruby>会議<rt>かいぎ</rt></ruby>で話し合います。</div><div class="pt"><b>返事が見えます</b><ruby>状態<rt>じょうたい</rt></ruby>が<ruby>変<rt>か</rt></ruby>わると ご意見の中に出るので、声が とどいたと わかります。</div></div>
+  <div class="flow"><div class="st"><b>① 書く</b><ruby>困<rt>こま</rt></ruby>りごと・<ruby>希望<rt>きぼう</rt></ruby></div><span class="ar">›</span><div class="st"><b>② みんなで</b>👍 👎・コメント</div><span class="ar">›</span><div class="st"><b>③ <ruby>検討中<rt>けんとうちゅう</rt></ruby></b>ケアマネが読む</div><span class="ar">›</span><div class="st"><b>④ リーダー会議</b><ruby>承認<rt>しょうにん</rt></ruby> か <ruby>却下<rt>きゃっか</rt></ruby></div><span class="ar">›</span><div class="st"><b>⑤ <ruby>完了<rt>かんりょう</rt></ruby></b>アプリが新しくなる</div></div></section>
+  <section><h2><span class="no">1</span>ほかに新しくなったこと</h2><div class="new"><div class="c"><b class="h"><span class="tag">看護師</span>🩺 新しい看護師ページ</b><ruby>左<rt>ひだり</rt></ruby>にメニュー（スマホは<ruby>下<rt>した</rt></ruby>）：チェックリスト・メモ・<ruby>履歴<rt>りれき</rt></ruby>。<ruby>開<rt>ひら</rt></ruby>くたびに 記入者をえらびます。右<ruby>上<rt>うえ</rt></ruby>に「ログアウト」。</div><div class="c"><b class="h"><span class="tag">看護師</span>✅ チェックリスト</b>まだの<ruby>作業<rt>さぎょう</rt></ruby>が 上。<ruby>時間<rt>じかん</rt></ruby>をすぎた作業は <ruby>赤<rt>あか</rt></ruby>。やったら ○ を<ruby>押<rt>お</rt></ruby>す。<ruby>取<rt>と</rt></ruby>り<ruby>消し<rt>けし</rt></ruby>は ✓ を2<ruby>回<rt>かい</rt></ruby>。</div><div class="c"><b class="h"><span class="tag">看護師</span>📷 くわしく</b><ruby>今日<rt>きょう</rt></ruby>の<ruby>分<rt>ぶん</rt></ruby>をおわりにする・<ruby>内容<rt>ないよう</rt></ruby>や時間を<ruby>直<rt>なお</rt></ruby>す・作業を<ruby>追加<rt>ついか</rt></ruby>・<ruby>写真<rt>しゃしん</rt></ruby>（何枚も。<ruby>前<rt>まえ</rt></ruby>の写真とくらべられる）・<ruby>治<rt>なお</rt></ruby>った／<ruby>中止<rt>ちゅうし</rt></ruby>。</div><div class="c"><b class="h"><span class="tag"><ruby>全員<rt>ぜんいん</rt></ruby></span>👀 ユニットの<ruby>記録<rt>きろく</rt></ruby></b><ruby>全部<rt>ぜんぶ</rt></ruby>のユニットを見る・書く ことができます。直せるのは<ruby>自分<rt>じぶん</rt></ruby>の分だけ。<ruby>消<rt>け</rt></ruby>すことはできません。</div></div></section>
+  <section><h2><span class="no">2</span>メニューの見かた</h2><div class="row"><table class="menu"><tr><td>✅ チェックリスト</td><td>今日の作業。まだの作業が上。ユニット・<ruby>種類<rt>しゅるい</rt></ruby>でしぼれます。<ruby>数字<rt>すうじ</rt></ruby>は まだの数。</td></tr><tr><td>＋ 作業を追加</td><td>だれ → 種類 → 内容 → いつ（朝・昼・夕・時間）→ いつまで（毎日・今日だけ・3日・1週間）。</td></tr><tr><td>📝 メモ</td><td><ruby>利用者<rt>りようしゃ</rt></ruby>ごとのメモ。「前のメモを見る」で、その<ruby>人<rt>ひと</rt></ruby>の全部。</td></tr></table><table class="menu"><tr><td>📜 履歴</td><td>終わった作業と、その写真。</td></tr><tr><td>🏠 ホーム</td><td>全部のユニットの記録・この1週間の大事なこと・📖 マニュアル。</td></tr><tr><td>💬 ご意見ボックス</td><td>ホームのいちばん下。書く・👍 👎・コメント。</td></tr></table></div></section>
   <section><h2><span class="no">3</span>よく使う手順</h2><div class="hows"><div class="how"><b class="h">作業をおえる</b><ol><li>記入者（自分の名前）をえらぶ</li><li>やった作業の ○ を押す → ✓</li><li>まちがえたら ✓ を2回押す</li></ol></div><div class="how"><b class="h">処<ruby>置<rt>お</rt></ruby>を終える</b><ol><li>作業の「くわしく」</li><li>「治った」か「中止」を2回押す</li><li>履歴に移る（写真も残る）</li></ol></div><div class="how"><b class="h">ご意見を書く</b><ol><li>ホームの「💬 ご意見ボックス」</li><li>右下の「✏️ 書く」</li><li>種類をえらんで、題名を書く</li><li>「📮 送る」</li></ol></div></div></section>
   <div class="rules"><b class="h">大事なこと</b><ul><li>看護師ページの内容は、看護師だけが見られます。</li><li>看護師ページを開くたびに、記入者（自分の名前）をえらびます。終わったら、右上の「ログアウト」を押します。</li><li>パスワードを<ruby>忘<rt>わす</rt></ruby>れたら、ケアマネジャーに言ってください。</li></ul></div>
-  <section class="help"><h2><span class="no">4</span>わからないときは</h2><div class="new"><div class="c"><b class="h"><span class="tag">全員</span>📖 マニュアル</b>ホームのいちばん下。写真つきで、ぜんぶの使い<ruby>方<rt>かた</rt></ruby>がのっています。「⬇ PDF・<ruby>印刷<rt>いんさつ</rt></ruby>」で<ruby>紙<rt>かみ</rt></ruby>にもできます。</div><div class="c"><b class="h"><span class="tag">全員</span>❓ 使い方ガイド</b>画面の上の「❓」（使い方）を押すと、その画面の使い方が出ます。光るボタンを押してためせます（記録は残りません）。</div></div></section>
+  <div class="more"><span class="big">📖</span><div><b>わからないときは</b>：ホームのいちばん下の「📖 マニュアル」（写真つき・<ruby>印刷<rt>いんさつ</rt></ruby>もできます）か、<ruby>画面<rt>がめん</rt></ruby>の上の「❓ 使い<ruby>方<rt>かた</rt></ruby>」（光るボタンを押してためせます。記録は残りません）を見てください。</div></div>
   <footer style="margin-top:auto"><span>介護日記（8ユニット版）　看護師のみなさんへ</span><span>2026年12月</span></footer>
 </div></body></html>
