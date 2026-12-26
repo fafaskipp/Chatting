@@ -2,9 +2,10 @@
 // ケアマネジャーのページ（ケアマネジャーのアカウントだけ）— 月次報告・退所者・ユニット移動
 // ・画面の文字は日本語だけ（看護師のページと同じ）
 // ・退所者の記録は見るだけ。消すのは「写真・動画」と「すべて削除（ゴミ箱へ30日）」だけ
+// ・どちらも保存期間（⚙️ 設定、はじめは5年）がすぎるまでは押せない
 // ・大事な操作（すべて削除・写真の削除）は、2回押す
 (function () {
-  const TABS = { reports: '月次報告', archive: '退所者', move: 'ユニット移動' };
+  const TABS = { reports: '月次報告', archive: '退所者', move: 'ユニット移動', settings: '設定' };
   const REASONS = { healed: '治癒', stopped: '中止', period: '期間終了', discharged: '退所' };
   const ARM_MS = 3500;
   const WEEK = '日月火水木金土';
@@ -18,6 +19,8 @@
     reports: null,
     archive: null,
     residents: null,
+    settings: null,
+    yearsInput: null, // 設定の入力中の年数
     unit: '', // 退所者・ユニット移動のしぼりこみ
     person: null, // { id, sub, detail, gallery, sel:Set }
     sheet: null,
@@ -92,6 +95,9 @@
     return false;
   }
   const isArmed = (key) => state.armed && state.armed.key === key && state.armed.until > Date.now();
+
+  // 保存期間中なら、削除できる日を書いた文
+  const lockText = (p) => (p.retentionLocked ? `保存期間中のため削除できません（退所から${state.settings ? state.settings.retentionYears : ''}年・${p.deletableFrom ? esc(dayLabel(isoDay(p.deletableFrom))) + 'から削除できます' : ''}）` : '');
 
   const unitsList = () => (state.archive && state.archive.units) || (state.residents && state.residents.units) || [];
   const unitPill = (id, name, color) => `<span class="np-unit" style="--c:${esc(color || '#888')}">${esc(name || id)}</span>`;
@@ -254,10 +260,11 @@
     const subs = [['unit', `ユニットの記録（${p.notes}）`], ['nurse', `看護の記録（${p.nurseMemos + p.nurseTasks}）`], ['photo', `写真・動画（${p.photos + p.videos}）`]];
     let h = head + `<article class="np-card">
       <div class="np-chead">${unitPill(p.fromUnit, p.fromUnitName, p.color)}<span class="np-name">${esc(p.name)} 様</span>${p.room ? `<span class="np-room">${esc(p.room)}</span>` : ''}<span class="np-count">${esc(size(p.bytes))}</span></div>
-      <div class="cm-facts">退所：${esc(isoFull(p.dischargedAt))}${p.dischargedBy ? `（${esc(p.dischargedBy)}）` : ''}${p.createdAt ? `<br>登録：${esc(dayLabel(isoDay(p.createdAt)))}` : ''}</div>
+      <div class="cm-facts">退所：${esc(isoFull(p.dischargedAt))}${p.dischargedBy ? `（${esc(p.dischargedBy)}）` : ''}${p.createdAt ? `<br>登録：${esc(dayLabel(isoDay(p.createdAt)))}` : ''}${p.deletableFrom ? `<br>保存期間：${esc(dayLabel(isoDay(p.deletableFrom)))}まで` : ''}</div>
       <div class="np-actions"><button type="button" class="btn" data-readmit="1">🏠 再入所</button>
-        <button type="button" class="btn cm-danger ${isArmed('trash') ? 'armed' : ''}" data-trash="1">${isArmed('trash') ? 'もう一度押すとゴミ箱へ' : '🗑 すべて削除'}</button></div>
-      <p class="np-note">「すべて削除」：ユニットの記録・看護の記録・写真をゴミ箱へ移します。30日たち、しかも退所した月の月次報告ができてから完全に消えます。それまでは戻せます。</p>
+        <button type="button" class="btn cm-danger ${isArmed('trash') ? 'armed' : ''}" data-trash="1" ${p.retentionLocked ? 'disabled' : ''}>${p.retentionLocked ? '🔒 すべて削除' : isArmed('trash') ? 'もう一度押すとゴミ箱へ' : '🗑 すべて削除'}</button></div>
+      ${p.retentionLocked ? `<p class="np-note cm-lock">🔒 ${lockText(p)}</p>` : ''}
+      <p class="np-note">「すべて削除」：ユニットの記録・看護の記録・写真をゴミ箱へ移します。保存期間がすぎてから押せます。ゴミ箱で30日たち、しかも退所した月の月次報告ができてから完全に消えます。それまでは戻せます。</p>
     </article>
     <div class="cm-subtabs" role="tablist">${subs.map(([k, l]) => `<button type="button" role="tab" data-sub="${k}" aria-pressed="${ps.sub === k}">${esc(l)}</button>`).join('')}</div>`;
     if (ps.sub === 'unit') {
@@ -274,9 +281,10 @@
         const selBytes = g.filter((x) => ps.sel.has(x.file)).reduce((t, x) => t + x.size, 0);
         h += `<div class="np-card cm-gtools">
           <div class="np-actions">
-            <button type="button" class="btn cm-danger ${isArmed('delsel') ? 'armed' : ''}" data-delsel="1" ${ps.sel.size ? '' : 'disabled'}>${isArmed('delsel') ? 'もう一度押すと削除' : `選んだものを削除（${ps.sel.size}）`}</button>
-            <button type="button" class="btn cm-danger ${isArmed('delall') ? 'armed' : ''}" data-delall="1">${isArmed('delall') ? 'もう一度押すと全部削除' : `すべて削除（${g.length}）`}</button>
+            <button type="button" class="btn cm-danger ${isArmed('delsel') ? 'armed' : ''}" data-delsel="1" ${ps.sel.size && !p.retentionLocked ? '' : 'disabled'}>${isArmed('delsel') ? 'もう一度押すと削除' : `選んだものを削除（${ps.sel.size}）`}</button>
+            <button type="button" class="btn cm-danger ${isArmed('delall') ? 'armed' : ''}" data-delall="1" ${p.retentionLocked ? 'disabled' : ''}>${isArmed('delall') ? 'もう一度押すと全部削除' : `すべて削除（${g.length}）`}</button>
           </div>
+          ${p.retentionLocked ? `<p class="np-note cm-lock">🔒 ${lockText(p)}</p>` : ''}
           <p class="np-note">写真・動画はすぐに消えます（元に戻せません）。記録の文は残ります。${ps.sel.size ? `選んだ分：${esc(size(selBytes))}` : '消したいものを押して選んでください。'}</p></div>
           <div class="cm-gallery">${g
             .map((x) => {
@@ -292,6 +300,29 @@
       }
     }
     return h;
+  }
+
+  // ---------- 設定（保存期間） ----------
+  function settingsView() {
+    const s = state.settings;
+    if (!s) return '<p class="np-empty">読み込み中…</p>';
+    const v = state.yearsInput == null ? s.retentionYears : state.yearsInput;
+    const opts = [];
+    for (let y = s.min; y <= 10; y++) opts.push(y);
+    if (!opts.includes(Number(v))) opts.push(Number(v));
+    const log = s.log.length
+      ? `<ul class="cm-log">${s.log.map((x) => `<li>${esc(isoFull(x.at))}　${esc(x.from)}年 → ${esc(x.to)}年${x.by ? `（${esc(x.by)}）` : ''}</li>`).join('')}</ul>`
+      : '<p class="np-note">まだ変えていません（はじめの設定のままです）。</p>';
+    return `<article class="np-card cm-set">
+      <h2 class="cm-year">🔒 退所者の記録の保存期間</h2>
+      <p class="np-note">退所した日から、この年数がすぎるまでは「すべて削除」と写真・動画の削除ができません。はじめは${s.default}年です。${s.min}年（国の基準）より短くはできません。</p>
+      <div class="cm-makerow">
+        <select id="cm-years" class="np-input">${opts.map((y) => `<option value="${y}" ${y === Number(v) ? 'selected' : ''}>${y}年</option>`).join('')}</select>
+        <button type="button" class="btn ${isArmed('years') ? 'armed' : ''}" id="cm-years-save" ${Number(v) === s.retentionYears ? 'disabled' : ''}>${isArmed('years') ? 'もう一度押す' : '保存する'}</button>
+      </div>
+      <p class="np-note">市町村の条例で決まっている年数を、施設の担当者に確かめてから変えてください。変えた記録（いつ・だれが）は下に残ります。</p>
+      <h3 class="cm-year">変えた記録</h3>${log}
+    </article>`;
   }
 
   // ---------- ユニット移動 ----------
@@ -369,12 +400,12 @@
     const unread = state.reports ? state.reports.unread : 0;
     $('#cm-rbadge').hidden = !unread;
     $('#cm-rbadge').textContent = unread;
-    $('#cm-main').innerHTML = state.tab === 'reports' ? reportsView() : state.tab === 'archive' ? archiveView() : moveView();
+    $('#cm-main').innerHTML = state.tab === 'reports' ? reportsView() : state.tab === 'archive' ? archiveView() : state.tab === 'settings' ? settingsView() : moveView();
   }
   async function load() {
     try {
-      const [reports, archive, residents] = await Promise.all([api('reports'), api('archive'), api('residents')]);
-      Object.assign(state, { reports, archive, residents });
+      const [reports, archive, residents, settings] = await Promise.all([api('reports'), api('archive'), api('residents'), api('settings')]);
+      Object.assign(state, { reports, archive, residents, settings });
       if (state.person && !archive.people.some((p) => p.id === state.person.id && !p.cmDeletedAt)) state.person = null;
     } catch (err) {
       toast(err.message);
@@ -425,6 +456,17 @@
       try {
         await api('reports', { method: 'POST', body: { kind: state.makeKind, period: state.makePeriod } });
         toast('報告を作りました');
+      } catch (err) {
+        toast(err.message);
+      }
+      return load();
+    }
+    if (el.id === 'cm-years-save') {
+      if (!armed('years')) return;
+      try {
+        state.settings = await api('settings', { method: 'PUT', body: { retentionYears: Number(state.yearsInput) } });
+        state.yearsInput = null;
+        toast(`保存期間を${state.settings.retentionYears}年にしました`);
       } catch (err) {
         toast(err.message);
       }
@@ -519,6 +561,10 @@
       state.makePeriod = '';
       render();
     }
+    if (e.target.id === 'cm-years') {
+      state.yearsInput = Number(e.target.value);
+      render();
+    }
     if (e.target.id === 'cm-period') {
       state.makePeriod = e.target.value;
       render();
@@ -547,6 +593,6 @@
   render();
   load();
   setInterval(() => {
-    if (!state.sheet && !state.person) load();
+    if (!state.sheet && !state.person && state.yearsInput == null) load();
   }, 30000);
 })();

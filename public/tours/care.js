@@ -6,13 +6,13 @@
   if (!T) return;
   const first = (sel) => () => document.querySelector(sel);
 
-  const TABS = { el: '.np-tabs', text: 'タブで切りかえます。\n📄 月次報告・🚪 退所者・🔀 ユニット移動' };
+  const TABS = { el: '.np-tabs', text: 'タブで切りかえます。\n📄 月次報告・🚪 退所者・🔀 ユニット移動・⚙️ 設定' };
 
   // 退所者を開いたあと
   const PERSON = [
     { el: first('#cm-main .np-card'), text: '退所日・データの大きさです。記録は見るだけで、直せません。', wait: 2500 },
     { el: '[data-readmit]', text: '🏠 再入所：空いている枠へ、記録ごと戻します。ユニットからまた見えるようになります。' },
-    { el: '[data-trash]', text: '🗑 すべて削除：2回押すとゴミ箱へ。30日たち、しかも退所した月の月次報告ができてから完全に消えます。それまでは戻せます。' },
+    { el: '[data-trash]', text: '🗑 すべて削除：保存期間（⚙️ 設定、はじめは5年）がすぎてから押せます。🔒 のあいだは押せません。2回押すとゴミ箱へ。30日たち、しかも退所した月の月次報告ができてから完全に消えます。それまでは戻せます。' },
     { el: '.cm-subtabs', text: '3つに分かれています。ユニットの記録・看護の記録・写真と動画。' },
     { el: first('#cm-main .cm-month'), text: '記録は「年 → 月」にまとまっています。月を押すと開いたり閉じたりします。' },
     { el: '[data-sub="nurse"]', text: '看護の記録を見てみましょう。押してください。', tap: true, after: 400 },
@@ -60,6 +60,14 @@
     ...SHEET,
   ]);
   T.define('care.sheet', SHEET);
+
+  T.define('care.settings', [
+    TABS,
+    { el: '.cm-set .np-note', text: '退所者の記録の保存期間です。この年数がすぎるまでは、記録も写真も削除できません。' },
+    { el: '#cm-years', text: '年数をえらびます。はじめは5年。2年（国の基準）より短くはできません。条例の年数を確かめてから変えてください。' },
+    { el: '#cm-years-save', text: '2回押すと保存します。今は押しません。' },
+    { el: '.cm-set h3', text: 'いつ・だれが年数を変えたかが、ここに残ります。' },
+  ]);
 
   T.setup({
     context: () => {

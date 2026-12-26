@@ -369,6 +369,10 @@ async function handleCare(req, res, url, parts, me) {
     if (method === 'POST' && action === 'restore') return ok(archive.restore(id));
     if (method === 'POST' && action === 'readmit') return ok(archive.readmit(id, body.unit, body.slot));
   }
+  if (resource === 'settings') {
+    if (method === 'GET') return ok(archive.getSettings());
+    if (method === 'PUT') return ok(archive.setSettings(body, me));
+  }
   if (resource === 'residents' && method === 'GET') return ok({ units: careUnits(true) });
   if (resource === 'move' && method === 'POST') return ok(archive.moveResident(body.from, body.patientId, body.to, body.slot));
   if (resource === 'reports') {

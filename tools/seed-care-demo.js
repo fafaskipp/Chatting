@@ -6,7 +6,7 @@
 //   3) 看護のデータ：        node tools/seed-nurse-demo.js --url http://localhost:3001
 //   4) ケアマネのデータ：    node tools/seed-care-demo.js --url http://localhost:3001
 //        [--passwords momo=abcd,nurse=xxxx,care=yyyy]
-// 入るもの：退所した方 4人（記録・予定・写真・動画・看護のメモと作業）、うち1人はゴミ箱、
+// 入るもの：退所した方 4人（記録・予定・写真・動画・看護のメモと作業）。退所したばかりなので保存期間中（🔒 削除できない）、
 //           前の月と今月の月次報告
 // ・まちがえて本番（ポート 3000）に入れないよう、3000 には --force がないと入れない
 // ・文の先頭に【デモ】がつくので、本物と見分けられる
@@ -102,7 +102,7 @@ const PEOPLE = [
   { name: '【デモ】大野 さくら', kana: 'おおの さくら', room: '201', memo: '【デモ】糖尿病（食事制限あり）', photos: 3, video: true, nurse: true },
   { name: '【デモ】石井 勇', kana: 'いしい いさむ', room: '305', memo: '【デモ】右半身にまひ。移乗は2人で介助', photos: 2, video: false, nurse: true },
   { name: '【デモ】前田 トメ', kana: 'まえだ とめ', room: '112', memo: '', photos: 1, video: true, nurse: false },
-  { name: '【デモ】岡本 正', kana: 'おかもと ただし', room: '408', memo: '【デモ】難聴。大きな声でゆっくり話す', photos: 0, video: false, nurse: true, trash: true },
+  { name: '【デモ】岡本 正', kana: 'おかもと ただし', room: '408', memo: '【デモ】難聴。大きな声でゆっくり話す', photos: 0, video: false, nurse: true },
 ];
 const NOTES = [
   ['食事', '【デモ】朝食は全量食べました。'],
@@ -167,8 +167,7 @@ const COLORS = [[230, 150, 120], [120, 170, 230], [140, 200, 140], [220, 190, 11
     }
     // 退所
     await call(u.id, 'POST', `/u/${u.id}/api/patients/${p.id}/discharge`, {});
-    if (who.trash) await call('care', 'POST', `/api/care/archive/${p.id}/trash`, {});
-    console.log(`  ✓ ${u.name}：${who.name}（記録 ${count}件・写真 ${who.photos}枚${who.video ? '・動画1本' : ''}）→ 退所${who.trash ? ' → ゴミ箱' : ''}`);
+    console.log(`  ✓ ${u.name}：${who.name}（記録 ${count}件・写真 ${who.photos}枚${who.video ? '・動画1本' : ''}）→ 退所`);
   }
 
   // 月次報告（前の月・今月）
