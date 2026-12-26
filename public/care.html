@@ -5,45 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ケアマネジャーのページ</title>
   <link rel="stylesheet" href="home.css">
-  <link rel="stylesheet" href="nurse.css">
   <link rel="stylesheet" href="tour.css">
+  <link rel="stylesheet" href="nurse.css">
   <link rel="stylesheet" href="care.css">
   <script src="/fonts/kaigo-emoji-ranges.js"></script>
   <script src="/emoji.js"></script>
 </head>
 <body class="np cm">
   <!-- ケアマネジャーのページ（ケアマネジャーのアカウントだけ）。画面の文字は日本語だけ -->
-  <header class="np-top">
-    <h1><span aria-hidden="true">🗂</span> <span id="cm-title">月次報告</span></h1>
-    <div class="np-topact">
-      <button type="button" class="np-hbtn kt-help" data-tour-help="" title="使い方ガイド" aria-label="使い方ガイド">❓</button>
-      <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false" title="ふりがな" aria-label="ふりがな">ふ</button>
-      <a class="np-hbtn" href="/" title="ホーム" aria-label="ホームへ">🏠</a>
+  <div class="st-shell">
+    <!-- メニュー：広い画面は左、タブレット縦とスマホは下 -->
+    <div class="st-side">
+      <div class="st-brand"><b>介護記録</b><span>ケアマネジャー</span></div>
+      <nav class="np-tabs" role="tablist" aria-label="メニュー">
+        <button type="button" class="np-tab" data-tab="reports" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 17v-3M12.500 17v-6M16 17v-4"/></svg><span class="lb">月次報告</span><span class="np-tbadge" id="cm-rbadge" hidden></span></button>
+        <button type="button" class="np-tab" data-tab="feedback" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span class="lb">ご意見</span><span class="np-tbadge" id="cm-fbadge" hidden></span></button>
+        <button type="button" class="np-tab" data-tab="archive" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5v16h8M10 12h10M16.500 8.500L20 12l-3.500 3.500"/></svg><span class="lb">退所者</span></button>
+        <button type="button" class="np-tab" data-tab="move" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15.500 4.500L19 8l-3.500 3.500M20 16H5M8.500 12.500L5 16l3.500 3.500"/></svg><span class="lb">移動</span></button>
+        <button type="button" class="np-tab" data-tab="deleted" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/></svg><span class="lb">削除記録</span></button>
+        <button type="button" class="np-tab" data-tab="settings" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5"/></svg><span class="lb">設定</span></button>
+      </nav>
     </div>
-  </header>
 
-  <div class="np-wrap">
-    <nav class="np-tabs" role="tablist" aria-label="タブ">
-      <button type="button" class="np-tab" data-tab="reports" role="tab"><span class="ic" aria-hidden="true">📄</span><span class="lb">月次報告</span><span class="np-tbadge" id="cm-rbadge" hidden></span></button>
-      <button type="button" class="np-tab" data-tab="feedback" role="tab"><span class="ic" aria-hidden="true">💬</span><span class="lb">ご意見</span><span class="np-tbadge" id="cm-fbadge" hidden></span></button>
-      <button type="button" class="np-tab" data-tab="archive" role="tab"><span class="ic" aria-hidden="true">🚪</span><span class="lb">退所者</span></button>
-      <button type="button" class="np-tab" data-tab="move" role="tab"><span class="ic" aria-hidden="true">🔀</span><span class="lb">移動</span></button>
-      <button type="button" class="np-tab" data-tab="deleted" role="tab"><span class="ic" aria-hidden="true">🗑</span><span class="lb">削除記録</span></button>
-      <button type="button" class="np-tab" data-tab="settings" role="tab"><span class="ic" aria-hidden="true">⚙️</span><span class="lb">設定</span></button>
-    </nav>
-    <main id="cm-main" class="np-main"></main>
-    <div id="cm-fb" class="cm-fb" hidden></div>
+    <div class="np-wrap">
+      <header class="np-top">
+        <h1 id="cm-title">月次報告</h1>
+        <div class="np-topact">
+          <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false">ふりがな</button>
+          <button type="button" class="np-hbtn kt-help" data-tour-help="">使い方</button>
+          <a class="np-hbtn" href="/">ホーム</a>
+        </div>
+      </header>
+      <main id="cm-main" class="np-main"></main>
+      <div id="cm-fb" class="cm-fb" hidden></div>
+    </div>
   </div>
 
-  <!-- 下から出る画面（再入所・ユニット移動） -->
+  <!-- 再入所の画面 -->
   <div class="np-back" id="cm-back" hidden>
     <section class="np-sheet" id="cm-sheet" role="dialog" aria-modal="true"></section>
   </div>
 
   <!-- 写真・動画を大きく見る -->
-  <div class="np-viewer" id="cm-viewer" hidden><div class="cm-vbox"></div><button type="button" class="np-vclose">✕ 閉じる</button></div>
+  <div class="np-viewer" id="cm-viewer" hidden><div class="cm-vbox"></div><div class="st-vbar"><button type="button" class="np-vclose">✕ 閉じる</button></div></div>
 
   <div class="toast" id="toast" hidden></div>
+  <script src="staff-ui.js"></script>
   <script src="care.js"></script>
   <script src="tour.js"></script>
   <script src="tours/care.js"></script>

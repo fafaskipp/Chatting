@@ -1,0 +1,16 @@
+/* ケアマネジャーのページの「ご意見」タブの中だけで使う見た目（care.js が、中に出した画面にあとから足す）
+   ユニットが開く「ご意見ボックス」の見た目は変わらない */
+@font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 400; font-display: swap; src: url(fonts/biz-udpgothic-jp-400.woff2) format("woff2"); }
+@font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 700; font-display: swap; src: url(fonts/biz-udpgothic-jp-700.woff2) format("woff2"); }
+.fb.embed { --bg: #edf3f1; --bg-dot: #e1eae7; --ink: #18312c; --muted: #4a605a; --card: #fff; --line: #bccec8; --accent: #0e6655; --accent-dark: #0a4a3e; --wish: #8a5a00; --radius: 20px; color-scheme: light; background: #edf3f1; color: #18312c; font-family: "BIZ UDPGothic Kaigo", "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif; padding: 0 4px 100px 0; }
+.fb.embed .wrap { max-width: none; margin: 0; }
+.fb.embed .fb-rules { margin-top: 0; border: 0; background: #fff3d6; color: #18312c; }
+.fb.embed .fb-stat { border-radius: 12px; }
+.fb.embed .fb-stat[aria-pressed="true"] { box-shadow: none; background: #e3efeb; border-color: #0e6655; }
+.fb.embed .fb-stat[aria-pressed="true"] b { color: #0a4a3e; }
+.fb.embed :is(.fb-q, .fb-sort) { min-height: 46px; border-color: #8fa8a0; font-size: 16px; }
+.fb.embed .fb-chip { min-height: 46px; }
+.fb.embed .fb-card { padding-left: 16px; border-radius: 16px; }
+.fb.embed .fb-card::before { display: none; }
+.fb.embed .btn { box-shadow: none; border-radius: 12px; }
+.fb.embed .fb-fab { background: #0e6655; box-shadow: 0 4px 14px rgba(24, 49, 44, .35); }

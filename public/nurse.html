@@ -5,51 +5,59 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>看護師ページ</title>
   <link rel="stylesheet" href="home.css">
-  <link rel="stylesheet" href="nurse.css">
   <link rel="stylesheet" href="tour.css">
+  <link rel="stylesheet" href="nurse.css">
   <script src="/fonts/kaigo-emoji-ranges.js"></script>
   <script src="/emoji.js"></script>
 </head>
 <body class="np">
   <!-- 看護師ページ（看護師アカウントだけ）。画面の文字は日本語だけ -->
-  <!-- 上の青い帯（ユニットの画面と同じ形） -->
-  <header class="np-top">
-    <h1><span aria-hidden="true">🩺</span> <span id="np-title">チェックリスト</span></h1>
-    <div class="np-topact">
-      <button type="button" class="np-hbtn kt-help" data-tour-help="" title="使い方ガイド" aria-label="使い方ガイド">❓</button>
-      <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false" title="ふりがな" aria-label="ふりがな">ふ</button>
-      <a class="np-hbtn" href="/" title="ホーム" aria-label="ホームへ">🏠</a>
-      <button type="button" class="np-addbtn" id="np-add">＋ 作業を追加</button>
-    </div>
-  </header>
-
-  <div class="np-wrap">
-    <div class="np-author">
-      <label for="np-author">✍️ 記入者</label>
-      <input id="np-author" maxlength="30" autocomplete="off" placeholder="名前を入れてください">
-      <span class="np-need" id="np-need" hidden>未入力</span>
+  <div class="st-shell">
+    <!-- メニュー：広い画面は左、タブレット縦とスマホは下 -->
+    <div class="st-side">
+      <div class="st-brand"><b>介護記録</b><span>看護師</span></div>
+      <nav class="np-tabs" role="tablist" aria-label="メニュー">
+        <button type="button" class="np-tab" data-tab="check" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l2 2 3-3.500M4 13l2 2 3-3.500M12 7h8M12 14h8M12 20h8M4 20h4"/></svg><span class="lb">チェックリスト</span><span class="np-tbadge" id="np-tbadge" hidden></span></button>
+        <button type="button" class="np-tab" data-tab="memo" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v12l-5 6H5zM14 21v-6h5M8.500 8h7M8.500 12h4"/></svg><span class="lb">メモ</span></button>
+        <button type="button" class="np-tab" data-tab="history" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4M12 8v4.500l3 2"/></svg><span class="lb">履歴</span></button>
+      </nav>
     </div>
 
-    <!-- タブ（ユニットの「日付・利用者・予定…」と同じ形で、上に） -->
-    <nav class="np-tabs" role="tablist" aria-label="タブ">
-      <button type="button" class="np-tab" data-tab="check" role="tab"><span class="ic" aria-hidden="true">✅</span><span class="lb">チェックリスト</span><span class="np-tbadge" id="np-tbadge" hidden></span></button>
-      <button type="button" class="np-tab" data-tab="memo" role="tab"><span class="ic" aria-hidden="true">📝</span><span class="lb">メモ</span></button>
-      <button type="button" class="np-tab" data-tab="history" role="tab"><span class="ic" aria-hidden="true">📜</span><span class="lb">履歴</span></button>
-    </nav>
+    <div class="np-wrap">
+      <header class="np-top">
+        <h1 id="np-title">チェックリスト</h1>
+        <div class="np-topact">
+          <button type="button" id="btn-furi" class="np-hbtn" aria-pressed="false">ふりがな</button>
+          <button type="button" class="np-hbtn kt-help" data-tour-help="">使い方</button>
+          <a class="np-hbtn" href="/">ホーム</a>
+        </div>
+      </header>
 
-    <main id="np-main" class="np-main"></main>
+      <div class="st-bar">
+        <button type="button" class="np-author empty" id="np-author"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span id="np-who">記入者：まだです。押してえらぶ</span></button>
+        <button type="button" class="np-addbtn" id="np-add">＋ 作業を追加</button>
+      </div>
+
+      <main id="np-main" class="np-main"></main>
+    </div>
   </div>
 
-  <!-- 下から出る入力の画面（作業・メモ） -->
+  <!-- 入力の画面（作業・メモ） -->
   <div class="np-back" id="np-back" hidden>
     <section class="np-sheet" id="np-sheet" role="dialog" aria-modal="true" aria-labelledby="np-sheet-title"></section>
   </div>
 
-  <!-- 写真を大きく見る -->
-  <div class="np-viewer" id="np-viewer" hidden><img alt=""><button type="button" class="np-vclose">✕ 閉じる</button></div>
+  <!-- 小さい窓（記入者の名前・保存しないでやめるときの確かめ） -->
+  <div class="st-pop" id="np-pop" hidden></div>
 
-  <input type="file" id="np-file" accept="image/*" capture="environment" hidden>
+  <!-- 写真を大きく見る -->
+  <div class="np-viewer" id="np-viewer" hidden><img alt=""><div class="st-vbar"><button type="button" data-vstep="-1">← 前</button><span id="np-vlabel"></span><button type="button" data-vstep="1">次 →</button><button type="button" class="np-vclose">✕ 閉じる</button></div></div>
+
+  <!-- カメラは1枚ずつ、写真えらびは何枚でも -->
+  <input type="file" id="np-cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="np-file" accept="image/*" multiple hidden>
   <div class="toast" id="toast" hidden></div>
+  <script src="staff-ui.js"></script>
   <script src="nurse.js"></script>
   <script src="tour.js"></script>
   <script src="tours/nurse.js"></script>

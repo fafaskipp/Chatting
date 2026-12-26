@@ -6,9 +6,10 @@
 // ・大事な操作（すべて削除・写真の削除）は、2回押す
 (function () {
   const TABS = { reports: '月次報告', feedback: 'ご意見', archive: '退所者', move: 'ユニット移動', deleted: '削除記録', settings: '設定' };
-  const REASONS = { healed: '治癒', stopped: '中止', period: '期間終了', discharged: '退所' };
+  const REASONS = { healed: '治った', stopped: '中止', period: '期間が終わった', discharged: '退所' };
   const ARM_MS = 3500;
   const WEEK = '日月火水木金土';
+  const { fruit, unitBar } = window.StaffUI;
 
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -29,14 +30,20 @@
     armed: null,
     makeKind: 'month',
     makePeriod: '',
+    metric: 'notes', // 報告のグラフに出す数
+    chart: 'unit', // 年度報告のグラフ（unit：ユニットごと、month：月ごと）
+    q: '', // 退所者をさがす言葉
+    mv: { from: '', id: '', to: '', slot: 0 }, // 移動の画面でえらんだもの
+    undoMove: null,
+    pairPick: '', // 夜勤のペアを変えるとき、1つ目に押したユニット
   };
 
-  function toast(msg) {
+  function toast(msg, undo) {
     const el = $('#toast');
-    el.textContent = msg;
+    el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" data-undomove="1">元にもどす</button>' : ''}`;
     el.hidden = false;
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => (el.hidden = true), 2800);
+    toast.t = setTimeout(() => (el.hidden = true), undo ? 9000 : 3200);
   }
   async function api(path, opts = {}) {
     let res;
@@ -60,7 +67,6 @@
   }
 
   // ---------- 日付の形 ----------
-  const thisYear = () => String(new Date().getFullYear());
   function dayLabel(d) {
     if (!d) return '';
     const [y, m, day] = d.split('-').map(Number);
@@ -101,90 +107,98 @@
   // 保存期間中なら、削除できる日を書いた文
   const lockText = (p) => (p.retentionLocked ? `保存期間中のため削除できません（退所から${state.settings ? state.settings.retentionYears : ''}年・${p.deletableFrom ? esc(dayLabel(isoDay(p.deletableFrom))) + 'から削除できます' : ''}）` : '');
 
-  const unitsList = () => (state.archive && state.archive.units) || (state.residents && state.residents.units) || [];
-  const unitPill = (id, name, color) => `<span class="np-unit" style="--c:${esc(color || '#888')}">${esc(name || id)}</span>`;
+  const unitTag = (id, name, color, size = 28) => `${fruit(id, color, size)}<span class="np-room">${esc(name || id)}</span>`;
 
   // ---------- 月次報告 ----------
-  function monthOptions() {
-    const now = state.reports ? state.reports.now : `${thisYear()}-${z(new Date().getMonth() + 1)}`;
-    const out = [];
-    let [y, m] = now.split('-').map(Number);
-    for (let i = 0; i < 36; i++) {
-      out.push(`${y}-${z(m)}`);
-      m -= 1;
-      if (!m) (m = 12), (y -= 1);
-    }
-    return out;
+  // えらべるのは、データか報告がある年・月だけ（新しい順）
+  const curNendo = () => {
+    const [y, m] = state.reports.now.split('-').map(Number);
+    return String(m >= 4 ? y : y - 1);
+  };
+  const periods = (kind) => state.reports.available[kind === 'month' ? 'months' : 'years'];
+  // はじめに出すもの：年度報告は今の年度、月次報告は先月（今月はまだ途中のため）
+  function firstPeriod(kind, year) {
+    const list = periods(kind).filter((p) => !year || p.startsWith(year));
+    if (kind === 'year') return list.includes(curNendo()) ? curNendo() : list[0] || '';
+    return list.find((p) => p < state.reports.now) || list[0] || '';
   }
-  function yearOptions() {
-    const d = new Date();
-    const cur = d.getMonth() + 1 >= 4 ? d.getFullYear() : d.getFullYear() - 1;
-    return [cur, cur - 1, cur - 2, cur - 3].map(String);
+  const versionsOf = (kind, period) => state.reports.reports.filter((r) => r.kind === kind && r.period === period);
+  const METRICS = [['notes', '記録', '件'], ['important', '重要', '件'], ['hiyari', 'ヒヤリハット', '件'], ['jiko', '事故', '件'], ['incidents', 'ヒヤリ・事故', '件'], ['visits', '受診', '件'], ['photos', '写真', '枚'], ['discharged', '退所', '名']];
+  const num = (n) => Number(n || 0).toLocaleString('ja-JP');
+
+  function reportChart(r) {
+    const split = r.total.hiyari !== undefined; // 2026年12月より前の報告は、ヒヤリハットと事故を分けていない
+    const mets = METRICS.filter(([k]) => (split ? k !== 'incidents' : k !== 'hiyari' && k !== 'jiko'));
+    const met = mets.find(([k]) => k === state.metric) || mets[0];
+    const [key, label, unit] = met;
+    const byMonth = r.kind === 'year' && state.chart === 'month';
+    const rows = byMonth
+      ? r.months.map((m, i) => ({ name: `${Number(m.slice(5))}月`, v: r.monthly[i] ? r.monthly[i][key] : null })).filter((x) => x.v !== null && x.v !== undefined)
+      : r.units.map((u) => ({ name: u.name, id: u.id, color: u.color, v: u[key] || 0 }));
+    const max = Math.max(0, ...rows.map((x) => x.v));
+    const top = rows.filter((x) => x.v === max);
+    const find = !max ? `${label}は0${unit}です` : top.length > 3 ? `${label}がいちばん多いのは${top.length}${byMonth ? 'つの月' : 'ユニット'}（${num(max)}${unit}ずつ）` : `${label}がいちばん多いのは${top.map((x) => x.name).join('と')}（${num(max)}${unit}）`;
+    return `<div class="cm-mets" role="group" aria-label="見る数">${mets.map(([k, l, u]) => `<button type="button" data-metric="${k}" aria-pressed="${k === key}">${l}<b>${num(r.total[k])}<small> ${u}</small></b></button>`).join('')}</div>
+      <div><div class="cm-find"><h3>${esc(find)}</h3>${r.kind === 'year' ? `<div class="st-seg">${[['unit', 'ユニットごと'], ['month', '月ごと']].map(([k, l]) => `<button type="button" data-chart="${k}" aria-pressed="${state.chart === k}">${l}</button>`).join('')}</div>` : ''}</div>
+      ${rows.map((x) => `<div class="cm-row ${byMonth ? 'm' : ''} ${max && x.v === max && top.length <= 3 ? 'top' : ''}">${byMonth ? '' : fruit(x.id, x.color, 28)}<span>${esc(x.name)}</span><div class="t"><i style="width:${max ? (x.v / max) * 100 : 0}%"></i></div><span class="v">${num(x.v)}<small> ${unit}</small></span></div>`).join('')}</div>`;
   }
-  const tot = (t) =>
-    t ? `利用者 ${t.residents ?? '—'}名・記録 ${t.notes}件・重要 ${t.important}・${t.hiyari !== undefined ? `ヒヤリハット ${t.hiyari}・事故 ${t.jiko}` : `ヒヤリ・事故 ${t.incidents}`}・受診 ${t.visits}・写真 ${t.photos}・退所 ${t.discharged}` : '';
-  function reportBox(r, main) {
-    const label = r.kind === 'month' ? jaMonth(r.period) : `${r.period}年度（${r.period}年4月〜${Number(r.period) + 1}年3月）`;
-    const st =
-      r.status === 'ok' ? '<span class="cm-st ok">PDF</span>' : r.status === 'html_only' ? '<span class="cm-st warn">HTMLのみ</span>' : '<span class="cm-st ng">失敗</span>';
-    return `<div class="cm-rep ${main ? '' : 'old'}">
-      <div class="np-mhead">${main ? `<span class="cm-rlabel">${esc(label)}</span>` : ''}<span class="cm-ver">第${r.version}版</span>${st}${!r.readAt && r.status !== 'error' ? '<span class="np-new">未読</span>' : ''}
-        <span class="np-when">${esc(r.createdAt)}（${r.trigger === 'auto' ? '自動' : esc(r.createdBy) + 'が作成'}）</span></div>
-      ${r.total ? `<div class="cm-tot">${esc(tot(r.total))}</div>` : ''}
-      ${r.error && r.status !== 'ok' ? `<div class="np-note">${r.status === 'html_only' ? 'PDFを作るブラウザ（Edge・Chrome）が見つからないため、HTMLで保存しました。開いてから印刷できます。' : esc(r.error)}</div>` : ''}
-      ${r.status !== 'error' ? `<div class="np-actions"><a class="btn" href="/api/care/reports/${r.id}/view" target="_blank" rel="noopener" data-open="${r.id}">📄 開く（印刷）</a>${r.hasPdf ? `<a class="btn sub" href="/api/care/reports/${r.id}/file" target="_blank" rel="noopener" data-open="${r.id}">⬇ PDF</a>` : ''}</div>` : ''}
-      ${r.readAt ? `<div class="np-by">既読：${esc(r.readAt)} ${esc(r.readBy)}</div>` : ''}
-    </div>`;
-  }
+  const makeBtn = (label, cls) => `<button type="button" class="btn ${isArmed('make') ? 'armed' : cls}" id="cm-make">${isArmed('make') ? 'もう一度押す' : label}</button>`;
+  const openLinks = (r, sub) => (r.status === 'error' ? '' : `<a class="btn ${sub ? 'sub' : ''}" href="/api/care/reports/${r.id}/view" target="_blank" rel="noopener" data-open="${r.id}">開いて印刷</a>${r.hasPdf ? `<a class="btn sub" href="/api/care/reports/${r.id}/file" target="_blank" rel="noopener" data-open="${r.id}">PDF</a>` : ''}`);
+  const madeBy = (r) => `第${r.version}版・${esc(r.createdAt)}（${r.trigger === 'auto' ? '自動' : esc(r.createdBy) + 'が作成'}）`;
+  const unreadTag = (r) => (!r.readAt && r.status !== 'error' ? '<span class="np-new">未読</span>' : '');
   function reportsView() {
     const s = state.reports;
     if (!s) return '<p class="np-empty">読み込み中…</p>';
-    const groups = new Map();
-    for (const r of s.reports) {
-      const k = `${r.kind}:${r.period}`;
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(r);
-    }
-    const opts = state.makeKind === 'month' ? monthOptions() : yearOptions();
-    if (!opts.includes(state.makePeriod)) state.makePeriod = state.makeKind === 'month' ? opts[1] : opts[0];
-    const exists = groups.has(`${state.makeKind}:${state.makePeriod}`);
-    let h = `<div class="np-filters cm-make">
-      <p class="np-note">月次報告は毎月1日に、前の月の分を自動で作ります（${esc(jaMonth(s.startMonth))}の分から）。年度報告（4月〜3月）は4月1日に作ります。サーバーが止まっていた月は、起動したときに作ります。</p>
-      ${s.browser ? '' : '<p class="np-err">PDFを作るブラウザ（Edge・Chrome）が見つかりません。報告はHTMLで保存されます。</p>'}
-      <div class="cm-makerow">
-        <select id="cm-kind" class="np-input"><option value="month" ${state.makeKind === 'month' ? 'selected' : ''}>月次報告</option><option value="year" ${state.makeKind === 'year' ? 'selected' : ''}>年度報告</option></select>
-        <select id="cm-period" class="np-input">${opts.map((o) => `<option value="${o}" ${o === state.makePeriod ? 'selected' : ''}>${state.makeKind === 'month' ? jaMonth(o) + (o === s.now ? '（今月・途中）' : '') : o + '年度'}</option>`).join('')}</select>
-        <button type="button" class="btn ${isArmed('make') ? 'armed' : ''}" id="cm-make">${isArmed('make') ? 'もう一度押す' : exists ? '🔁 作り直す' : '＋ 作る'}</button>
-      </div>
-      ${exists ? '<p class="np-note">作り直すと新しい版ができます。前の版も残ります。</p>' : ''}
-    </div>`;
-    if (!groups.size) return h + '<p class="np-empty">まだ報告はありません</p>';
-    for (const [, list] of groups) {
-      const [main, ...old] = list;
-      h += `<article class="np-card">${reportBox(main, true)}${old.length ? `<details class="cm-old"><summary>前の版（${old.length}）</summary>${old.map((r) => reportBox(r, false)).join('')}</details>` : ''}</article>`;
-    }
-    return h;
+    const kind = state.makeKind;
+    if (!periods(kind).includes(state.makePeriod)) state.makePeriod = firstPeriod(kind);
+    const cur = state.makePeriod;
+    const isMonth = kind === 'month';
+    const unread = (k, p) => {
+      const v = versionsOf(k, p)[0];
+      return v && !v.readAt && v.status !== 'error' ? '・未読' : '';
+    };
+    const years = [...new Set(periods('month').map((p) => p.slice(0, 4)))];
+    const opt = (v, label, on) => `<option value="${esc(v)}" ${on ? 'selected' : ''}>${esc(label)}</option>`;
+    const when = isMonth
+      ? `<h2>2. 年と月をえらぶ</h2><div class="cm-when"><label>年<select id="cm-year" class="np-input">${years.map((y) => opt(y, `${y}年`, cur.startsWith(y))).join('')}</select></label>
+          <label>月<select id="cm-period" class="np-input">${periods('month').filter((p) => p.startsWith(cur.slice(0, 4))).map((p) => opt(p, `${Number(p.slice(5))}月${p === s.now ? '（途中）' : ''}${unread('month', p)}`, p === cur)).join('')}</select></label></div>`
+      : `<h2>2. 年度をえらぶ</h2><div class="cm-when one"><label>年度（4月〜3月）<select id="cm-period" class="np-input">${periods('year').map((p) => opt(p, `${p}年度${unread('year', p)}`, p === cur)).join('')}</select></label></div>`;
+    const choose = `<div class="np-filters cm-choosebox"><div class="cm-choose"><div><h2>1. どちらの報告ですか</h2><div class="cm-kinds" role="group">${[['month', '月次報告', '1か月分'], ['year', '年度報告', '1年分']].map(([k, l, n]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}"><b>${l}</b><span>${n}</span></button>`).join('')}</div></div>
+      <div>${when}</div></div>
+      ${s.browser ? '' : '<p class="np-note">このサーバーにはPDFを作るブラウザ（Edge・Chrome）がありません。報告は、開いてから印刷できます。</p>'}</div>`;
+    if (!cur) return choose + '<p class="np-empty">まだデータがありません</p>';
+    const label = isMonth ? jaMonth(cur) : `${cur}年度`;
+    const [main, ...old] = versionsOf(kind, cur);
+    if (!main)
+      return `${choose}<article class="np-card cm-none cm-rep-none"><h2>${esc(label)}の報告は、まだありません</h2><p class="np-note">${isMonth ? '作ると、この月の記録をまとめます。' : '作ると、できている月次報告をまとめます。'}</p>${makeBtn('報告を作る', '')}</article>`;
+    const have = !isMonth && main.monthly ? main.monthly.filter(Boolean).length : 0;
+    const meta = [isMonth ? (main.total ? `利用者 ${main.total.residents ?? '—'}名` : '') : `${cur}年4月〜${Number(cur) + 1}年3月（${have}か月分）`, madeBy(main)].filter(Boolean).join('・');
+    const oldHtml = old.length ? `<details class="cm-old"><summary>前の版を見る（${old.length}）</summary>${old.map((r) => `<div class="cm-oldrow"><span>${madeBy(r)}${unreadTag(r)}</span><span class="np-actions" style="margin:0">${openLinks(r, true)}</span></div>`).join('')}</details>` : '';
+    return `${choose}<article class="np-card cm-rep">
+      <div class="cm-rhead"><div><h2 class="cm-rlabel">${esc(label)}${isMonth && cur === s.now ? '（途中）' : ''} ${unreadTag(main)}</h2><div class="cm-rmeta">${meta}</div></div>
+        <div class="np-actions">${makeBtn('作り直す', 'line')}${openLinks(main)}</div></div>
+      ${main.status === 'error' ? `<p class="np-err">報告を作れませんでした：${esc(main.error)}</p>` : ''}
+      ${main.total && main.units ? reportChart(main) : ''}
+      ${main.readAt ? `<div class="np-by">読んだ：${esc(main.readAt)}　${esc(main.readBy)}</div>` : ''}
+      <p class="np-note" style="margin:0">${isMonth ? '月次報告は、毎月1日に前の月の分を自動で作ります。' : '年度報告は、4月1日に自動で作ります。'}作り直すと新しい版ができ、前の版も残ります。</p>
+      ${oldHtml}</article>`;
   }
 
   // ---------- 退所者 ----------
-  function unitFilter(list, counts) {
-    const all = [{ id: '', name: '全ユニット', color: '' }, ...list];
-    return `<div class="np-filter units" role="group" aria-label="ユニット">${all
-      .map((u) => `<button type="button" data-unit="${esc(u.id)}" aria-pressed="${state.unit === u.id}" ${u.color ? `style="--c:${esc(u.color)}"` : ''}>${esc(u.name)}${counts ? `<span class="np-badge n">${counts[u.id || 'all'] || 0}</span>` : ''}</button>`)
-      .join('')}</div>`;
-  }
+  const unitFilter = (list, counts) => unitBar([{ id: '', name: '全ユニット' }, ...list].map((u) => ({ ...u, n: counts ? counts[u.id || 'all'] || 0 : undefined })), state.unit, 'unit');
   function personCard(p) {
-    const trash = p.cmDeletedAt
-      ? `<div class="cm-trash"><b>🗑 ゴミ箱</b>${p.waitingReport ? `${esc(jaMonth(isoDay(p.dischargedAt).slice(0, 7)))}の月次報告ができるまで、完全には消しません。` : `あと${daysLeft(p.expiresAt)}日で完全に消えます（${esc(dayLabel(isoDay(p.expiresAt)))}）。`}
-          <div class="np-actions"><button type="button" class="btn sub" data-restore="${esc(p.id)}">↩ ゴミ箱から戻す</button></div></div>`
-      : '';
-    return `<article class="np-card ${p.cmDeletedAt ? 'cm-intrash' : ''}">
-      <div class="np-chead">${unitPill(p.fromUnit, p.fromUnitName, p.color)}<span class="np-name">${esc(p.name)} 様</span>${p.room ? `<span class="np-room">${esc(p.room)}</span>` : ''}<span class="np-count">${esc(size(p.bytes))}</span></div>
-      <div class="cm-facts">退所：${esc(dayLabel(isoDay(p.dischargedAt)))}${p.dischargedBy ? `（${esc(p.dischargedBy)}）` : ''}<br>
-        記録 ${p.notes}件・予定 ${p.events}件・看護のメモ ${p.nurseMemos}件・看護の作業 ${p.nurseTasks}件・写真 ${p.photos}枚・動画 ${p.videos}本</div>
-      ${trash}
-      ${p.cmDeletedAt ? '' : `<div class="cm-open"><button type="button" class="btn sub" data-person="${esc(p.id)}">📂 開く ›</button></div>`}
-    </article>`;
+    const body = `${fruit(p.fromUnit, p.color, 40)}<span><b>${esc(p.name)} 様</b><small>${esc(p.fromUnitName)}${p.room ? `・${esc(p.room)}` : ''}・退所 ${esc(dayLabel(isoDay(p.dischargedAt)))}</small><small>記録 ${p.notes}・看護 ${p.nurseMemos + p.nurseTasks}・写真と動画 ${p.photos + p.videos}・${esc(size(p.bytes))}</small></span>`;
+    if (!p.cmDeletedAt) return `<article class="cm-pcard"><button type="button" class="cm-popen" data-person="${esc(p.id)}">${body}<em>開く ›</em></button></article>`;
+    return `<article class="cm-pcard cm-intrash"><div class="cm-popen">${body}</div>
+      <div class="cm-trash"><b>ゴミ箱に入っています</b>${p.waitingReport ? `${esc(jaMonth(isoDay(p.dischargedAt).slice(0, 7)))}の月次報告ができるまで、完全には消しません。` : `あと${daysLeft(p.expiresAt)}日で完全に消えます（${esc(dayLabel(isoDay(p.expiresAt)))}）。`}
+        <div class="np-actions"><button type="button" class="btn sub" data-restore="${esc(p.id)}">ゴミ箱から戻す</button></div></div></article>`;
+  }
+  const plain = (x) => String(x || '').normalize('NFKC').replace(/\s/g, '').toLowerCase();
+  function archiveList() {
+    const q = plain(state.q);
+    const list = state.archive.people.filter((p) => (!state.unit || p.fromUnit === state.unit) && (!q || plain(p.name + p.room).includes(q)));
+    if (!list.length) return `<p class="np-empty">${state.archive.people.length ? '見つかりません。ユニットか、さがす言葉を変えてください' : '退所者はいません'}</p>`;
+    return `<div class="cm-list">${list.map(personCard).join('')}</div>`;
   }
   function archiveView() {
     const s = state.archive;
@@ -192,9 +206,9 @@
     if (state.person) return personView();
     const counts = { all: s.people.length };
     for (const p of s.people) counts[p.fromUnit] = (counts[p.fromUnit] || 0) + 1;
-    const list = s.people.filter((p) => !state.unit || p.fromUnit === state.unit);
-    const total = list.reduce((t, p) => t + p.bytes, 0);
-    return `<div class="np-filters">${unitFilter(s.units, counts)}<p class="np-note">退所した方の記録です（ユニットの記録・看護の記録・写真）。見るだけで、直せません。合計 ${esc(size(total))}</p></div>` + (list.map(personCard).join('') || '<p class="np-empty">退所者はいません</p>');
+    return `<div class="np-filters">${unitFilter(s.units, counts)}
+      <label style="font-size:16px;font-weight:700">名前か部屋の番号でさがす<input type="search" id="cm-q" value="${esc(state.q)}" autocomplete="off" style="margin-top:4px"></label>
+      <p class="np-note">見るだけです。記録を直すことはできません。</p></div><div id="cm-alist">${archiveList()}</div>`;
   }
 
   // 年 → 月 にまとめる（新しい月が上。いちばん新しい月だけ開く）
@@ -230,7 +244,7 @@
   }
   function noteRow(n) {
     return `<div class="np-memo cm-note">
-      <div class="np-mhead"><span class="np-when">${esc(dayLabel(n.date))}${n.time ? ' ' + esc(n.time) : ''}</span><span class="np-cat">${esc(n.category)}</span>${n.important ? '<span class="np-new">⭐ 重要</span>' : ''}</div>
+      <div class="np-mhead"><span class="np-when">${esc(dayLabel(n.date))}${n.time ? ' ' + esc(n.time) : ''}</span><span class="np-cat">${esc(n.category)}</span>${n.important ? '<span class="np-new">重要</span>' : ''}</div>
       <div class="np-text">${esc(n.text)}</div>
       ${(n.media || []).length ? `<div class="np-photos">${n.media.map((m) => thumb(m.file, unitMedia(m.file))).join('')}</div>` : ''}
       ${n.mediaRemoved ? `<div class="np-note">（写真・動画 ${n.mediaRemoved}件は削除済み）</div>` : ''}
@@ -239,7 +253,7 @@
   }
   function eventRow(e) {
     const rep = e.repeat === 'weekly' ? '（毎週）' : e.repeat === 'monthly' ? '（毎月）' : '';
-    return `<div class="np-memo cm-note"><div class="np-mhead"><span class="np-when">📅 ${esc(dayLabel(e.date))}${e.time ? ' ' + esc(e.time) : ''}${rep}</span></div><div class="np-text">${esc(e.title)}${e.memo ? '\n' + esc(e.memo) : ''}</div></div>`;
+    return `<div class="np-memo cm-note"><div class="np-mhead"><span class="np-cat">予定</span><span class="np-when">${esc(dayLabel(e.date))}${e.time ? ' ' + esc(e.time) : ''}${rep}</span></div><div class="np-text">${esc(e.title)}${e.memo ? '\n' + esc(e.memo) : ''}</div></div>`;
   }
   function memoRow(m) {
     return `<div class="np-memo cm-note"><div class="np-mhead"><span class="np-cat">${esc(m.type)}</span><span class="np-when">${esc(m.createdAt)}</span></div>
@@ -255,26 +269,28 @@
   }
   function personView() {
     const ps = state.person;
-    const head = `<div class="np-filters cm-phead"><button type="button" class="btn sub" data-back="1">‹ 退所者の一覧へ</button></div>`;
+    const head = `<button type="button" class="btn sub st-back" data-back="1">← 一覧にもどる</button>`;
     if (!ps.detail) return head + '<p class="np-empty">読み込み中…</p>';
     const p = ps.detail.person;
     const d = ps.detail;
     const subs = [['unit', `ユニットの記録（${p.notes}）`], ['nurse', `看護の記録（${p.nurseMemos + p.nurseTasks}）`], ['photo', `写真・動画（${p.photos + p.videos}）`]];
+    const facts = [['記録', p.notes], ['予定', p.events], ['看護のメモ', p.nurseMemos], ['看護の作業', p.nurseTasks], ['写真', p.photos], ['動画', p.videos]];
     let h = head + `<article class="np-card">
-      <div class="np-chead">${unitPill(p.fromUnit, p.fromUnitName, p.color)}<span class="np-name">${esc(p.name)} 様</span>${p.room ? `<span class="np-room">${esc(p.room)}</span>` : ''}<span class="np-count">${esc(size(p.bytes))}</span></div>
-      <div class="cm-facts">退所：${esc(isoFull(p.dischargedAt))}${p.dischargedBy ? `（${esc(p.dischargedBy)}）` : ''}${p.createdAt ? `<br>登録：${esc(dayLabel(isoDay(p.createdAt)))}` : ''}${p.deletableFrom ? `<br>保存期間：${esc(dayLabel(isoDay(p.deletableFrom)))}まで` : ''}</div>
-      <div class="np-actions"><button type="button" class="btn" data-readmit="1">🏠 再入所</button>
-        <button type="button" class="btn cm-danger ${isArmed('trash') ? 'armed' : ''}" data-trash="1" ${p.retentionLocked ? 'disabled' : ''}>${p.retentionLocked ? '🔒 すべて削除' : isArmed('trash') ? 'もう一度押すとゴミ箱へ' : '🗑 すべて削除'}</button></div>
-      ${p.retentionLocked ? `<p class="np-note cm-lock">🔒 ${lockText(p)}</p>` : ''}
-      <p class="np-note">「すべて削除」：ユニットの記録・看護の記録・写真をゴミ箱へ移します。保存期間がすぎてから押せます。ゴミ箱で30日たち、しかも退所した月の月次報告ができてから完全に消えます。それまでは戻せます。</p>
+      <div class="st-who">${fruit(p.fromUnit, p.color, 44)}<div><h2>${esc(p.name)} 様</h2><div class="np-room">${esc(p.fromUnitName)}${p.room ? `・${esc(p.room)}` : ''}・${esc(size(p.bytes))}</div></div></div>
+      <div class="cm-facts2">${facts.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>
+      <div class="np-by">退所：${esc(isoFull(p.dischargedAt))}${p.dischargedBy ? `（${esc(p.dischargedBy)}）` : ''}${p.createdAt ? `<br>登録：${esc(dayLabel(isoDay(p.createdAt)))}` : ''}</div>
+      ${p.retentionLocked ? `<p class="np-note cm-lock">${lockText(p)}</p>` : ''}
+      <div class="np-actions"><button type="button" class="btn" data-readmit="1">再入所</button>
+        <button type="button" class="btn cm-danger ${isArmed('trash') ? 'armed' : ''}" data-trash="1" ${p.retentionLocked ? 'disabled' : ''}>${isArmed('trash') ? 'もう一度押すとゴミ箱へ' : 'すべて削除'}</button></div>
+      <p class="np-note">「すべて削除」で、記録と写真をゴミ箱へ移します。30日たち、退所した月の月次報告ができてから、完全に消えます。それまでは戻せます。</p>
     </article>
     <div class="cm-subtabs" role="tablist">${subs.map(([k, l]) => `<button type="button" role="tab" data-sub="${k}" aria-pressed="${ps.sub === k}">${esc(l)}</button>`).join('')}</div>`;
     if (ps.sub === 'unit') {
       h += d.notes.length ? byMonth(d.notes, (n) => n.date, noteRow) : '<p class="np-empty">ユニットの記録はありません</p>';
-      if (d.events.length) h += `<h3 class="cm-year">📅 予定（${d.events.length}）</h3>` + d.events.map(eventRow).join('');
+      if (d.events.length) h += `<h3 class="cm-year">予定（${d.events.length}）</h3>` + d.events.map(eventRow).join('');
     } else if (ps.sub === 'nurse') {
-      h += '<h3 class="cm-year">📝 看護のメモ</h3>' + (d.nurse.memos.length ? byMonth(d.nurse.memos, (m) => m.createdAt, memoRow) : '<p class="np-note">ありません</p>');
-      h += '<h3 class="cm-year">📜 看護の作業（履歴）</h3>' + (d.nurse.tasks.length ? byMonth(d.nurse.tasks, (t) => t.startDate, taskRow) : '<p class="np-note">ありません</p>');
+      h += '<h3 class="cm-year">看護のメモ</h3>' + (d.nurse.memos.length ? byMonth(d.nurse.memos, (m) => m.createdAt, memoRow) : '<p class="np-note">ありません</p>');
+      h += '<h3 class="cm-year">看護の作業（履歴）</h3>' + (d.nurse.tasks.length ? byMonth(d.nurse.tasks, (t) => t.startDate, taskRow) : '<p class="np-note">ありません</p>');
     } else {
       const g = ps.gallery;
       if (!g) h += '<p class="np-empty">読み込み中…</p>';
@@ -286,7 +302,7 @@
             <button type="button" class="btn cm-danger ${isArmed('delsel') ? 'armed' : ''}" data-delsel="1" ${ps.sel.size && !p.retentionLocked ? '' : 'disabled'}>${isArmed('delsel') ? 'もう一度押すと削除' : `選んだものを削除（${ps.sel.size}）`}</button>
             <button type="button" class="btn cm-danger ${isArmed('delall') ? 'armed' : ''}" data-delall="1" ${p.retentionLocked ? 'disabled' : ''}>${isArmed('delall') ? 'もう一度押すと全部削除' : `すべて削除（${g.length}）`}</button>
           </div>
-          ${p.retentionLocked ? `<p class="np-note cm-lock">🔒 ${lockText(p)}</p>` : ''}
+          ${p.retentionLocked ? `<p class="np-note cm-lock">${lockText(p)}</p>` : ''}
           <p class="np-note">写真・動画はすぐに消えます（元に戻せません）。記録の文は残ります。${ps.sel.size ? `選んだ分：${esc(size(selBytes))}` : '消したいものを押して選んでください。'}</p></div>
           <div class="cm-gallery">${g
             .map((x) => {
@@ -312,18 +328,17 @@
     const opts = [];
     for (let y = s.min; y <= 10; y++) opts.push(y);
     if (!opts.includes(Number(v))) opts.push(Number(v));
+    const same = Number(v) === s.retentionYears;
     const log = s.log.length
       ? `<ul class="cm-log">${s.log.map((x) => `<li>${esc(isoFull(x.at))}　${esc(x.from)}年 → ${esc(x.to)}年${x.by ? `（${esc(x.by)}）` : ''}</li>`).join('')}</ul>`
       : '<p class="np-note">まだ変えていません（はじめの設定のままです）。</p>';
     return `<article class="np-card cm-set">
-      <h2 class="cm-year">🔒 退所者の記録の保存期間</h2>
-      <p class="np-note">退所した日から、この年数がすぎるまでは「すべて削除」と写真・動画の削除ができません。はじめは${s.default}年です。${s.min}年（国の基準）より短くはできません。</p>
-      <div class="cm-makerow">
-        <select id="cm-years" class="np-input">${opts.map((y) => `<option value="${y}" ${y === Number(v) ? 'selected' : ''}>${y}年</option>`).join('')}</select>
-        <button type="button" class="btn ${isArmed('years') ? 'armed' : ''}" id="cm-years-save" ${Number(v) === s.retentionYears ? 'disabled' : ''}>${isArmed('years') ? 'もう一度押す' : '保存する'}</button>
-      </div>
-      <p class="np-note">市町村の条例で決まっている年数を、施設の担当者に確かめてから変えてください。変えた記録（いつ・だれが）は下に残ります。</p>
-      <h3 class="cm-year">変えた記録</h3>${log}
+      <div><h2 class="cm-h2" style="margin:0">退所した方の記録を、何年残しますか</h2>
+      <p class="np-note">この年数がすぎるまで、記録と写真は消せません。はじめは${s.default}年です。${s.min}年（国の基準）より短くはできません。</p></div>
+      <div class="cm-years" id="cm-years" role="group" aria-label="年数">${opts.map((y) => `<button type="button" class="np-pick" data-years="${y}" aria-pressed="${y === Number(v)}">${y}年</button>`).join('')}</div>
+      <div class="np-actions"><button type="button" class="btn ${isArmed('years') ? 'armed' : ''}" id="cm-years-save" ${same ? 'disabled' : ''}>${isArmed('years') ? 'もう一度押す' : same ? `今は${s.retentionYears}年です` : '保存する'}</button></div>
+      <p class="np-note">変える前に、市町村の条例で決まっている年数を、施設の担当者に確かめてください。</p>
+      <h3 class="cm-loghead">変えた記録</h3>${log}
     </article>` + pairsView();
   }
 
@@ -342,20 +357,31 @@
     const m = pairMap();
     const units = s.units || [];
     const nameOf = (id) => (units.find((u) => u.id === id) || {}).name || id;
-    const rows = units
-      .map((u) => `<div class="cm-prow" style="--c:${esc(u.color)}">${unitPill(u.id, u.name, u.color)}<span class="cm-parrow">↔</span>
-        <select class="np-input" data-pair="${esc(u.id)}"><option value="">ペアなし（自分のユニットだけ）</option>${units.filter((x) => x.id !== u.id).map((x) => `<option value="${esc(x.id)}" ${m[u.id] === x.id ? 'selected' : ''}>${esc(x.name)}${m[x.id] && m[x.id] !== u.id ? `（いま ${esc(nameOf(m[x.id]))} とペア）` : ''}</option>`).join('')}</select></div>`)
-      .join('');
+    // ペアごとにならべる（相手がいないユニットは1つだけ）
+    const seen = new Set();
+    const sets = [];
+    for (const u of units) {
+      if (seen.has(u.id)) continue;
+      const mate = units.find((x) => x.id === m[u.id]);
+      seen.add(u.id);
+      if (mate) seen.add(mate.id);
+      sets.push([u, mate]);
+    }
+    const pick = state.pairPick;
+    const btn = (u) => `<button type="button" data-pairpick="${esc(u.id)}" aria-pressed="${pick === u.id}">${fruit(u.id, u.color, 32)}${esc(u.name)}</button>`;
+    const rows = `<div class="cm-hint ${pick ? 'on' : ''}" role="status">${pick ? `${esc(nameOf(pick))}とペアにするユニットを押してください。` : '変えるときは、ペアにしたいユニットを2つ押します。'}</div>
+      <div class="cm-pairgrid">${sets.map(([a, b]) => `<div class="cm-pair">${btn(a)}${b ? btn(b) : '<p>ペアなし</p>'}</div>`).join('')}</div>
+      ${pick && m[pick] ? `<div class="np-actions"><button type="button" class="btn sub" data-unpair="1">${esc(nameOf(pick))}のペアをはずす</button></div>` : ''}`;
     const log = (s.pairLog || []).length
       ? `<ul class="cm-log">${s.pairLog.map((x) => `<li>${esc(isoFull(x.at))}${x.by ? `（${esc(x.by)}）` : ''}</li>`).join('')}</ul>`
       : '<p class="np-note">まだ変えていません。</p>';
     return `<article class="np-card cm-set cm-pairs">
-      <h2 class="cm-year">🌙 夜勤のペア（見られるユニット）</h2>
-      <p class="np-note">ユニットのアカウントが見られるのは、自分のユニットと、ここで決めたペアのユニットだけです。ペアのユニットでは、見る・書く・自分が書いた記録を直すことができ、消すことはできません。看護師とケアマネジャーは、全部のユニットを見られます。</p>
+      <div><h2 class="cm-h2" style="margin:0">夜勤のペア</h2>
+      <p class="np-note">ユニットのアカウントが見られるのは、自分のユニットとペアのユニットだけです。ペアの相手の記録は、見る・書く・自分が書いたものを直すことができます。消すことはできません。</p></div>
       ${rows}
-      <div class="np-actions"><button type="button" class="btn ${isArmed('pairs') ? 'armed' : ''}" id="cm-pairs-save" ${state.pairsDraft ? '' : 'disabled'}>${isArmed('pairs') ? 'もう一度押す' : 'ペアを保存する'}</button>
+      <div class="np-actions"><button type="button" class="btn ${isArmed('pairs') ? 'armed' : ''}" id="cm-pairs-save" ${state.pairsDraft ? '' : 'disabled'}>${isArmed('pairs') ? 'もう一度押す' : state.pairsDraft ? 'ペアを保存する' : '変えていません'}</button>
         ${state.pairsDraft ? '<button type="button" class="btn sub" id="cm-pairs-reset">やめる</button>' : ''}</div>
-      <h3 class="cm-year">変えた記録</h3>${log}
+      <h3 class="cm-loghead">変えた記録</h3>${log}
     </article>`;
   }
 
@@ -371,37 +397,64 @@
         ? `<span class="cm-st warn">ユニットの画面からは消えた（${esc(dayLabel(isoDay(x.hiddenAt)))}）</span>`
         : '<span class="cm-st ok">ユニットのゴミ箱の中（ユニットで戻せる）</span>';
       const hist = (x.history || []).length
-        ? `<details class="cm-month"><summary>✏️ 修正の記録（${x.history.length}回）</summary>${[...x.history].reverse().map((h) => `<div class="np-memo cm-note"><div class="np-mhead"><span class="np-when">${esc(isoFull(h.at))}</span><span class="np-cat">${esc(h.byName || '')} が修正</span></div><div class="np-text">直す前：${esc((h.before && h.before.text) || '')}</div></div>`).join('')}</details>`
+        ? `<details class="cm-month"><summary>修正の記録（${x.history.length}回）</summary>${[...x.history].reverse().map((h) => `<div class="np-memo cm-note"><div class="np-mhead"><span class="np-when">${esc(isoFull(h.at))}</span><span class="np-cat">${esc(h.byName || '')} が修正</span></div><div class="np-text">直す前：${esc((h.before && h.before.text) || '')}</div></div>`).join('')}</details>`
         : '';
-      return `<article class="np-card">
-        <div class="np-chead">${unitPill(x.unit, x.unitName, x.color)}<span class="np-when">${x.kind === 'event' ? '📅 予定 ' : ''}${esc(dayLabel(x.date))}${x.time ? ' ' + esc(x.time) : ''}</span>${x.patient ? `<span class="np-name">${esc(x.patient)} 様</span>` : ''}<span class="np-cat">${esc(x.category || '')}</span></div>
+      return `<article class="np-card cm-del">
+        <div class="np-chead">${unitTag(x.unit, x.unitName, x.color)}${x.patient ? `<span class="np-name">${esc(x.patient)} 様</span>` : ''}<span class="np-cat">${esc(x.category || '')}</span><span class="np-when">${esc(dayLabel(x.date))}${x.time ? ' ' + esc(x.time) : ''}</span></div>
         <div class="np-text">${esc(x.text)}</div>
         ${x.media ? `<div class="np-note">写真・動画 ${x.media}件</div>` : ''}
-        <div class="np-by">記入：${esc(x.author || '—')}　｜　削除：${esc(isoFull(x.deletedAt))}${x.deletedBy ? `（${esc(x.deletedBy)}）` : ''}</div>
+        <div class="np-by">書いた人：${esc(x.author || '—')}<br>消した人：${esc(x.deletedBy || '—')}（${esc(isoFull(x.deletedAt))}）</div>
         <div class="np-mhead">${st}</div>${hist}
       </article>`;
     };
-    return `<div class="np-filters">${unitFilter(s.units, counts)}<p class="np-note">ユニットで消された記録と予定です。記録は消えずに残っています（紙の記録の二重線と同じ）。ここでは見るだけで、直したり消したりはできません。${s.total > s.items.length ? `新しい${s.items.length}件を表示しています（全部で${s.total}件）。` : ''}</p></div>` + (list.map(card).join('') || '<p class="np-empty">消された記録はありません</p>');
+    return `<div class="np-filters">${unitFilter(s.units, counts)}<p class="np-note">ユニットで消した記録と予定は、ここに残ります。だれが、いつ消したかを見られます。ここでは直したり、消したりできません。${s.total > s.items.length ? `新しい${s.items.length}件を表示しています（全部で${s.total}件）。` : ''}</p></div>` + (list.map(card).join('') || '<article class="np-card cm-none"><h2>消された記録はありません</h2></article>');
   }
 
   // ---------- ユニット移動 ----------
   function moveView() {
     const s = state.residents;
     if (!s) return '<p class="np-empty">読み込み中…</p>';
-    const list = s.units.filter((u) => !state.unit || u.id === state.unit);
-    return (
-      `<div class="np-filters">${unitFilter(s.units)}<p class="np-note">入所中の方を、記録・予定・写真ごと別のユニットへ移します。移す前に自動でバックアップを取ります。看護の記録もいっしょに移ります。</p></div>` +
-      list
-        .map(
-          (u) => `<article class="np-card"><div class="np-chead">${unitPill(u.id, u.name, u.color)}<span class="np-count">空き ${u.free.length}枠</span></div>
-        ${u.people.length ? u.people.map((p) => `<div class="cm-mrow"><span><b>No.${p.slot}</b>　${esc(p.name)} 様${p.room ? `<small class="np-room">　${esc(p.room)}</small>` : ''}</span><button type="button" class="btn sub" data-move="${esc(u.id)}|${esc(p.id)}">🔀 移動</button></div>`).join('') : '<p class="np-note">入所中の方はいません</p>'}
-      </article>`
-        )
-        .join('')
-    );
+    const mv = state.mv;
+    const from = s.units.find((u) => u.id === mv.from) || s.units.find((u) => u.people.length) || s.units[0];
+    if (!from) return '<p class="np-empty">ユニットがありません</p>';
+    mv.from = from.id;
+    const p = from.people.find((x) => x.id === mv.id);
+    if (!p) mv.id = '';
+    let to = s.units.find((u) => u.id === mv.to && u.id !== from.id && u.free.length);
+    if (!to) mv.to = '';
+    else if (!to.free.includes(mv.slot)) mv.slot = to.free[0];
+    const ready = p && to;
+    const text = ready ? `${p.name} 様：${from.name} → ${to.name}` : p ? `${p.name} 様の行き先をえらんでください` : 'まず、名前をえらんでください';
+    return `<div class="cm-move">
+      <section class="np-card cm-mfrom"><h2>1. だれが移りますか</h2>
+        <div class="np-grid">${s.units.map((u) => `<button type="button" class="np-pick" data-mfrom="${esc(u.id)}" aria-pressed="${u.id === from.id}">${fruit(u.id, u.color)}${esc(u.name)}</button>`).join('')}</div>
+        <div class="cm-people">${from.people.map((x) => `<button type="button" data-move="${esc(x.id)}" aria-pressed="${x.id === mv.id}"><span>${esc(x.name)} 様</span><small>${x.room ? esc(x.room) : `No.${x.slot}`}</small></button>`).join('') || '<p class="np-note">入所中の方はいません</p>'}</div></section>
+      <section class="np-card cm-mto" id="cm-mto"><h2>2. どこへ移りますか</h2>
+        <div class="cm-dest">${s.units.map((u) => `<button type="button" class="np-pick" data-mto="${esc(u.id)}" aria-pressed="${u.id === mv.to}" ${u.id === from.id || !u.free.length ? 'disabled' : ''}>${fruit(u.id, u.color, 34)}<span>${esc(u.name)}<small>${u.id === from.id ? '今ここ' : u.free.length ? `空き ${u.free.length}名` : '空きなし'}</small></span></button>`).join('')}</div>
+        <div class="cm-sure" role="status"><b>${esc(text)}</b>
+          ${ready ? `<span>${esc(from.name)}は${from.people.length}名から${from.people.length - 1}名、${esc(to.name)}は${to.people.length}名から${to.people.length + 1}名になります。</span>
+          <div class="cm-slots"><span>枠の番号</span>${to.free.map((n) => `<button type="button" class="np-pick" data-mslot="${n}" aria-pressed="${n === mv.slot}">${n}</button>`).join('')}</div>` : ''}
+          <button type="button" class="btn" data-domove="1" ${ready && !mv.busy ? '' : 'disabled'}>${mv.busy ? '移しています…' : '移動する'}</button></div>
+        <p class="np-note" style="margin:0">記録・予定・写真・看護の記録もいっしょに移ります。移す前に、自動でバックアップを取ります。</p></section></div>`;
+  }
+  async function doMove(body, name, undo) {
+    state.mv.busy = true;
+    render();
+    try {
+      const units = state.residents.units;
+      await api('move', { method: 'POST', body });
+      const toName = (units.find((u) => u.id === body.to) || {}).name;
+      state.undoMove = undo ? { body: undo, name } : null;
+      state.mv = { from: body.to, id: '', to: '', slot: 0 };
+      toast(undo ? `${name} 様が${toName}へ移りました` : `${name} 様を${toName}へもどしました`, Boolean(undo));
+    } catch (err) {
+      state.mv.busy = false;
+      toast(err.message);
+    }
+    await load();
   }
 
-  // ---------- 下から出る画面（再入所・移動） ----------
+  // ---------- 再入所の画面 ----------
   function openSheet(sheet) {
     state.sheet = Object.assign({ error: '' }, sheet);
     $('#cm-back').hidden = false;
@@ -411,6 +464,7 @@
   function closeSheet() {
     state.sheet = null;
     $('#cm-back').hidden = true;
+    $('#cm-sheet').innerHTML = '';
     document.body.style.overflow = '';
   }
   function renderSheet() {
@@ -419,26 +473,22 @@
     const units = sh.units.filter((u) => u.id !== sh.exclude);
     const u = units.find((x) => x.id === sh.unit);
     if (u && !u.free.includes(sh.slot)) sh.slot = u.free[0] || 0;
-    $('#cm-sheet').innerHTML = `<div class="np-grab"></div><button type="button" class="kt-inline" data-tour-help="" aria-label="使い方ガイド">❓</button><h2>${esc(sh.title)}</h2><p class="np-note" style="text-align:center">${esc(sh.name)} 様</p>
-      <div class="np-step"><b>① ユニット</b><div class="np-grid">${units
-        .map((x) => `<button type="button" class="np-pick" style="--c:${esc(x.color)}" data-sunit="${esc(x.id)}" aria-pressed="${x.id === sh.unit}" ${x.free.length ? '' : 'disabled'}>${esc(x.name)}<small>空き ${x.free.length}</small></button>`)
+    $('#cm-sheet').innerHTML = `<div class="st-shead"><h2>${esc(sh.title)}</h2><button type="button" class="kt-inline" data-tour-help="">使い方</button></div>
+      <div class="st-form"><div style="font-size:22px;font-weight:700">${esc(sh.name)} 様</div>
+      <div class="np-step"><b>1. どのユニットに入りますか</b><div class="cm-dest">${units
+        .map((x) => `<button type="button" class="np-pick" data-sunit="${esc(x.id)}" aria-pressed="${x.id === sh.unit}" ${x.free.length ? '' : 'disabled'}>${fruit(x.id, x.color, 34)}<span>${esc(x.name)}<small>${x.free.length ? `空き ${x.free.length}名` : '空きなし'}</small></span></button>`)
         .join('')}</div></div>
-      ${u ? `<div class="np-step"><b>② 枠（空いている枠）</b><div class="np-chips">${u.free.map((n) => `<button type="button" class="np-pick" data-sslot="${n}" aria-pressed="${n === sh.slot}">No.${n}</button>`).join('')}</div></div>` : ''}
-      ${sh.note ? `<p class="np-note">${esc(sh.note)}</p>` : ''}
+      ${u ? `<div class="np-step"><b>2. 枠の番号</b><div class="np-chips">${u.free.map((n) => `<button type="button" class="np-pick" data-sslot="${n}" aria-pressed="${n === sh.slot}">${n}</button>`).join('')}</div></div>` : ''}
+      ${sh.note ? `<p class="np-note">${esc(sh.note)}</p>` : ''}</div>
       ${sh.error ? `<p class="np-err">${esc(sh.error)}</p>` : ''}
-      <div class="np-actions"><button type="button" class="btn sub" data-cancel="1">やめる</button><button type="button" class="btn" data-ssave="1" ${u && sh.slot ? '' : 'disabled'}>${esc(sh.ok)}</button></div>`;
+      <div class="st-foot"><div><span class="ok">${u && sh.slot ? `${esc(u.name)}の${sh.slot}番に入ります` : ''}</span><button type="button" class="btn sub" data-cancel="1">やめる</button><button type="button" class="btn" data-ssave="1" ${u && sh.slot ? '' : 'disabled'}>${esc(sh.ok)}</button></div></div>`;
   }
   async function saveSheet() {
     const sh = state.sheet;
     try {
-      if (sh.kind === 'readmit') {
-        await api(`archive/${sh.id}/readmit`, { method: 'POST', body: { unit: sh.unit, slot: sh.slot } });
-        toast('再入所しました（記録はユニットに戻りました）');
-        state.person = null;
-      } else {
-        await api('move', { method: 'POST', body: { from: sh.from, patientId: sh.id, to: sh.unit, slot: sh.slot } });
-        toast('ユニットを移動しました');
-      }
+      await api(`archive/${sh.id}/readmit`, { method: 'POST', body: { unit: sh.unit, slot: sh.slot } });
+      toast('再入所しました（記録はユニットに戻りました）');
+      state.person = null;
       closeSheet();
       await load();
     } catch (err) {
@@ -463,7 +513,20 @@
     const fbTab = state.tab === 'feedback';
     $('#cm-main').hidden = fbTab;
     $('#cm-fb').hidden = !fbTab;
-    if (fbTab && !$('#cm-fb iframe')) $('#cm-fb').innerHTML = '<iframe src="/feedback.html?embed=1" title="ご意見ボックス"></iframe>';
+    document.body.classList.toggle('fbtab', fbTab);
+    if (fbTab && !$('#cm-fb iframe')) {
+      const f = document.createElement('iframe');
+      f.title = 'ご意見ボックス';
+      // このページと同じ色・文字にする（ユニットが開くご意見ボックスは、そのまま）
+      f.addEventListener('load', () => {
+        const link = f.contentDocument.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/feedback-staff.css';
+        f.contentDocument.head.append(link);
+      });
+      f.src = '/feedback.html?embed=1';
+      $('#cm-fb').append(f);
+    }
     $('#cm-fbadge').hidden = !state.fbNew;
     $('#cm-fbadge').textContent = state.fbNew || '';
     if (fbTab) return;
@@ -506,8 +569,21 @@
     const d = el.dataset;
     if (el.classList.contains('np-vclose')) return closeViewer();
     if (d.view) return openViewer(d.view, d.video === '1');
+    if (d.undomove) {
+      const u = state.undoMove;
+      $('#toast').hidden = true;
+      return u && doMove(u.body, u.name);
+    }
+    if (d.kind || d.metric || d.chart) {
+      if (d.kind) Object.assign(state, { makeKind: d.kind, makePeriod: '', armed: null });
+      if (d.metric) state.metric = d.metric;
+      if (d.chart) state.chart = d.chart;
+      return render();
+    }
     if (d.tab) {
       state.tab = d.tab;
+      state.person = null;
+      state.q = '';
       state.unit = '';
       try {
         localStorage.setItem('kaigo-care-tab', d.tab);
@@ -532,8 +608,32 @@
       }
       return load();
     }
+    if (d.years) {
+      state.yearsInput = Number(d.years);
+      return render();
+    }
+    if (d.pairpick || d.unpair) {
+      // 2つ押すとペアになる。前の相手どうしは、残ったもの同士でペアにする
+      const a = state.pairPick;
+      const b = d.pairpick;
+      if (b && !a) state.pairPick = b;
+      else {
+        state.pairPick = '';
+        const m = { ...pairMap() };
+        if (d.unpair || (b !== a && m[a] !== b)) {
+          const oldA = m[a];
+          const oldB = b && m[b];
+          for (const x of [a, b, oldA, oldB]) if (x) delete m[x];
+          if (b) Object.assign(m, { [a]: b, [b]: a });
+          if (b && oldA && oldB) Object.assign(m, { [oldA]: oldB, [oldB]: oldA });
+          state.pairsDraft = m;
+        }
+      }
+      return render();
+    }
     if (el.id === 'cm-pairs-reset') {
       state.pairsDraft = null;
+      state.pairPick = '';
       return render();
     }
     if (el.id === 'cm-pairs-save') {
@@ -626,15 +726,30 @@
       const p = state.person.detail.person;
       const units = state.residents.units;
       const home = units.find((u) => u.id === p.fromUnit && u.free.length) || units.find((u) => u.free.length);
-      return openSheet({ kind: 'readmit', id: p.id, name: p.name, title: '🏠 再入所', ok: '再入所する', units, unit: home ? home.id : '', slot: home ? (home.free.includes(p.fromSlot) ? p.fromSlot : home.free[0]) : 0, note: '記録・予定・写真・看護の記録は、えらんだユニットに戻ります。ユニットからまた見えるようになります。' });
+      return openSheet({ kind: 'readmit', id: p.id, name: p.name, title: '再入所', ok: '再入所する', units, unit: home ? home.id : '', slot: home ? (home.free.includes(p.fromSlot) ? p.fromSlot : home.free[0]) : 0, note: '記録・予定・写真・看護の記録は、えらんだユニットに戻ります。ユニットからまた見えるようになります。' });
+    }
+    if (d.mfrom) {
+      state.mv = { from: d.mfrom, id: '', to: '', slot: 0 };
+      return render();
     }
     if (d.move) {
-      const [from, id] = d.move.split('|');
-      const u = state.residents.units.find((x) => x.id === from);
-      const p = u.people.find((x) => x.id === id);
-      const units = state.residents.units;
-      const first = units.find((x) => x.id !== from && x.free.length);
-      return openSheet({ kind: 'move', id, from, exclude: from, name: p.name, title: `🔀 ユニット移動（${u.name}から）`, ok: '移動する', units, unit: first ? first.id : '', slot: first ? first.free[0] : 0, note: '移す前に、両方のユニットのバックアップを自動で取ります。' });
+      state.mv.id = d.move;
+      render();
+      if (window.innerWidth <= 720) $('#cm-mto').scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (d.mto) {
+      Object.assign(state.mv, { to: d.mto, slot: 0 });
+      return render();
+    }
+    if (d.mslot) {
+      state.mv.slot = Number(d.mslot);
+      return render();
+    }
+    if (d.domove) {
+      const mv = state.mv;
+      const p = state.residents.units.find((u) => u.id === mv.from).people.find((x) => x.id === mv.id);
+      return doMove({ from: mv.from, patientId: p.id, to: mv.to, slot: mv.slot }, p.name, { from: mv.to, patientId: p.id, to: mv.from, slot: p.slot });
     }
     if (d.sunit) {
       state.sheet.unit = d.sunit;
@@ -651,34 +766,23 @@
     if (d.ssave) return saveSheet();
   });
   document.addEventListener('change', (e) => {
-    if (e.target.id === 'cm-kind') {
-      state.makeKind = e.target.value;
-      state.makePeriod = '';
-      render();
-    }
-    if (e.target.dataset && e.target.dataset.pair !== undefined) {
-      // 片方を変えたら、相手のユニットも合わせる（前のペアは外れる）
-      const m = { ...pairMap() };
-      const a = e.target.dataset.pair;
-      const b = e.target.value;
-      if (m[a]) delete m[m[a]];
-      delete m[a];
-      if (b) {
-        if (m[b]) delete m[m[b]];
-        m[a] = b;
-        m[b] = a;
-      }
-      state.pairsDraft = m;
+    if (e.target.dataset.selFor === 'unit') {
+      state.unit = e.target.value;
       return render();
     }
-    if (e.target.id === 'cm-years') {
-      state.yearsInput = Number(e.target.value);
-      render();
+    if (e.target.id === 'cm-year') {
+      state.makePeriod = firstPeriod('month', e.target.value);
+      return render();
     }
     if (e.target.id === 'cm-period') {
       state.makePeriod = e.target.value;
       render();
     }
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'cm-q') return;
+    state.q = e.target.value;
+    $('#cm-alist').innerHTML = archiveList();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -703,6 +807,7 @@
   render();
   load();
   setInterval(() => {
-    if (!state.sheet && !state.person && state.yearsInput == null && !state.pairsDraft && state.tab !== 'feedback') load();
+    const typing = document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName);
+    if (!typing && !state.sheet && !state.person && !state.mv.id && !state.pairPick && !state.armed && state.yearsInput == null && !state.pairsDraft && state.tab !== 'feedback') load();
   }, 30000);
 })();

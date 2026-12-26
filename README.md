@@ -120,9 +120,19 @@ Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya s
   ```
   Teks demo diawali 【デモ】. Tool ini menolak port 3000 (server asli) kecuali dengan `--force`.
 
+## 🎨 Tampilan perawat & care manager
+
+- Hanya `/nurse.html` dan `/care.html`. Halaman unit, home, dan login tidak berubah.
+- **Layar lebar:** menu di kiri. **Tablet tegak & HP:** menu di bawah. Di HP, filter unit/kategori menjadi dropdown.
+- `public/nurse.css` = gaya bersama kedua halaman; `public/care.css` = tambahan care manager; `public/staff-ui.js` = gambar buah per unit (id di `units.json`; id lain memakai lingkaran warna unit); `public/feedback-staff.css` = warna ご意見 khusus di dalam halaman care manager.
+- **Font** BIZ UDPゴシック ada di `public/fonts/` (tanpa internet).
+- **Foto perawat:** bisa memilih banyak foto sekaligus atau memotret terus, lalu 「保存する」. Foto yang tidak jadi disimpan terhapus otomatis setelah 1 hari. Batas 300 foto per tugas/memo (`MAX_PHOTOS` di `lib/nurse.js`).
+- **月次報告:** pilih jenis laporan → tahun/bulan. Hanya periode yang ada datanya yang muncul (`available` dari `/api/care/reports`).
+- Nama 記入者 yang pernah dipakai disimpan di perangkat itu saja (localStorage), supaya tinggal ditekan.
+
 ## ❓ Panduan interaktif (使い方ガイド)
 
-- Tombol **❓** selalu ada di header setiap halaman (home, unit, perawat, care manager) dan di dalam setiap form (catatan, agenda, penghuni, form perawat, form 再入所/pindah unit). Yang dibuka selalu panduan untuk layar yang sedang terbuka.
+- Tombol **❓** (di halaman perawat & care manager: 「使い方」) selalu ada di header setiap halaman (home, unit, perawat, care manager) dan di dalam setiap form (catatan, agenda, penghuni, form perawat, form 再入所/pindah unit). Yang dibuka selalu panduan untuk layar yang sedang terbuka.
 - Layar digelapkan, tombol asli yang dijelaskan disorot, kotak penjelasan berhuruf besar dengan 「戻る」「次へ」「終わる」.
 - **Mode coba sendiri:** di langkah bertanda 👆, staf harus menekan sendiri tombol yang menyala (bagian lain tidak bisa ditekan); ada 「とばす」 kalau mau dilewati. Panduan **tidak pernah menyimpan data**: tombol simpan, ○ (selesai), hapus, 再入所, pindah unit, dan buat laporan hanya dijelaskan, form ditutup dengan 「やめる」.
 - Langkah otomatis dilewati kalau tombolnya tidak ada (belum ada penghuni, akun tanpa hak, dll.).
