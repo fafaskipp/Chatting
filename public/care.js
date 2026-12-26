@@ -138,7 +138,7 @@
     const max = Math.max(0, ...rows.map((x) => x.v));
     const top = rows.filter((x) => x.v === max);
     const find = !max ? `${label}は0${unit}です` : top.length > 3 ? `${label}がいちばん多いのは${top.length}${byMonth ? 'つの月' : 'ユニット'}（${num(max)}${unit}ずつ）` : `${label}がいちばん多いのは${top.map((x) => x.name).join('と')}（${num(max)}${unit}）`;
-    return `<div class="cm-mets" role="group" aria-label="見る数">${mets.map(([k, l, u]) => `<button type="button" data-metric="${k}" aria-pressed="${k === key}">${l}<b>${num(r.total[k])}<small> ${u}</small></b></button>`).join('')}</div>
+    return `<div class="cm-mets" role="group" aria-label="見る数">${mets.map(([k, l]) => `<button type="button" data-metric="${k}" aria-pressed="${k === key}">${l}<b>${num(r.total[k])}</b></button>`).join('')}</div>
       <div><div class="cm-find"><h3>${esc(find)}</h3>${r.kind === 'year' ? `<div class="st-seg">${[['unit', 'ユニットごと'], ['month', '月ごと']].map(([k, l]) => `<button type="button" data-chart="${k}" aria-pressed="${state.chart === k}">${l}</button>`).join('')}</div>` : ''}</div>
       ${rows.map((x) => `<div class="cm-row ${byMonth ? 'm' : ''} ${max && x.v === max && top.length <= 3 ? 'top' : ''}">${byMonth ? '' : fruit(x.id, x.color, 28)}<span>${esc(x.name)}</span><div class="t"><i style="width:${max ? (x.v / max) * 100 : 0}%"></i></div><span class="v">${num(x.v)}<small> ${unit}</small></span></div>`).join('')}</div>`;
   }

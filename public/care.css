@@ -19,8 +19,7 @@
 .cm-rhead .np-actions { margin: 0; }
 .cm-mets { display: grid; grid-template-columns: repeat(auto-fit, minmax(106px, 1fr)); gap: 8px; }
 .cm-mets button { display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 9px; border: 2px solid var(--edge); border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; text-align: left; }
-.cm-mets b { font-size: 28px; line-height: 1.3; white-space: nowrap; }
-.cm-mets small { font-size: 14px; font-weight: 400; }
+.cm-mets b { font-size: 24px; letter-spacing: -.02em; line-height: 1.3; white-space: nowrap; }
 .cm-mets button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
 .cm-find { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
 .cm-find h3 { margin: 0; font-size: 19px; line-height: 1.5; }

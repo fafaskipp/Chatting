@@ -267,7 +267,7 @@ html { scrollbar-gutter: stable; }
   .st-sels { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
   .np .np-addbtn { position: fixed; right: 12px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 9; box-shadow: 0 4px 14px rgba(24, 49, 44, .35); }
   .np-tab { font-size: 13px; }
-  .np-tbadge { left: calc(50% + 4px); min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; line-height: 20px; }
+  .np-tbadge { left: calc(50% + 1px); min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; line-height: 20px; }
   .st-ghead { padding: 10px 14px; }
   .np-task { grid-template-columns: 66px minmax(0, 1fr); gap: 12px; margin: 0 14px; }
   .np-task .np-edit { grid-column: 2; justify-self: start; }

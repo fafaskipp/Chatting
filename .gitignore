@@ -1,4 +1,5 @@
 data/
+data-demo*/
 node_modules/
 translator/model/
 translator/venv/

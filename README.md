@@ -142,13 +142,25 @@ Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya s
 
 ## 🧪 Data dummy (server demo terpisah)
 
+**Data 1 tahun (disarankan).** Server demo dimatikan dulu, lalu:
 ```bash
-KAIGO_DEMO=1 DATA_DIR=data-demo PORT=3001 node server.js          # server demo (folder & port terpisah)
-node tools/seed-demo.js --url http://localhost:3001        # 8 unit × 5 penghuni, catatan, agenda, foto
-node tools/seed-nurse-demo.js --url http://localhost:3001  # tugas & memo perawat
-node tools/seed-care-demo.js --url http://localhost:3001   # care manager: 4 退所者 (catatan, foto, video, catatan perawat), 1 di tempat sampah, laporan bulan lalu & bulan ini
+node tools/seed-year-demo.js            # membuat folder data-demo (sekitar 15 detik sampai beberapa menit)
+KAIGO_DEMO=1 DATA_DIR=data-demo PORT=3001 node server.js
+# Windows: set KAIGO_DEMO=1&& set DATA_DIR=data-demo&& set PORT=3001&& node server.js
 ```
-Semua teks dummy diawali 【デモ】. Port 3000 (server sungguhan) ditolak kecuali pakai `--force`.
+- Isi: 8 unit × 8 penghuni, sekitar 33.000 catatan sejak 12 bulan lalu, 12 退所者, tugas/memo perawat dengan foto luka bertahap (untuk くらべる), ご意見, laporan tiap bulan dan 年度報告. Bulan berjalan sengaja belum dibuatkan laporan.
+- Agenda sampai 1 tahun ke depan: 受診, 面会, ulang tahun, acara musiman, agenda mingguan/bulanan.
+- Tanggal dihitung dari hari alat dijalankan. Folder sudah ada → tambahkan `--fresh` (folder lama diganti nama, tidak dihapus).
+- Pilihan lain: `--no-reports`, `--dir <folder>`, `--port <nomor>`. Alat ini menulis langsung ke database, jadi hanya mau memakai folder yang namanya mengandung `demo`.
+- Semua nama fiktif; memo penghuni diawali 【デモ】.
+
+**Data sedikit (lewat API, server demo menyala):**
+```bash
+node tools/seed-demo.js --url http://localhost:3001        # 8 unit × 5 penghuni, catatan 7 hari, agenda, foto
+node tools/seed-nurse-demo.js --url http://localhost:3001  # tugas & memo perawat
+node tools/seed-care-demo.js --url http://localhost:3001   # care manager: 4 退所者, laporan bulan lalu & bulan ini
+```
+Ketiga alat ini menolak port 3000 (server sungguhan) kecuali pakai `--force` (`seed-demo.js` tidak menolak, jadi selalu tulis `--url`).
 
 ## 🚪 退所 (penghuni keluar) & 🗂 halaman care manager (`/care.html`)
 
