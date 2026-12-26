@@ -148,34 +148,38 @@ async def unit_shots(br):
     ])
     # ---- 書く ① ----
     await shot(p, 'u-newbtn', [('#btn-new', 1, {'pos': 'l'})], clip=['#btn-new', '#unit-name'], pad=16)
+    # 記録を書く画面は縦に長いので、画面を縦に広げて、スクロールせずに全部出してからとる
+    await p.set_viewport_size({'width': 1280, 'height': 1700})
     await p.click('#btn-new')
-    await p.wait_for_timeout(500)
-    await shot(p, 'u-new1', [('#nform-patients', 1, {'pos': 'l'}), ('#nform-categories', 2, {'pos': 'l'})], clip=['#note-dialog'], pad=8)
+    await p.wait_for_timeout(600)
+    await shot(p, 'u-new1', [('#nform-patients', 1, {'pos': 'l'}), ('#nform-categories', 2, {'pos': 'l'})], clip=['#note-dialog h2, #note-dialog .dlg-head, #note-dialog header', '#nform-patients', '#nform-categories'], pad=52)
     # だれ・種類をえらんで、内容を書いた形
     await p.locator('#nform-patients button').first.click()
     await p.locator('#nform-categories button').first.click()
     await p.fill('#note-form [name=text]', '昼食は全部食べました。食後にお茶を2杯飲みました。')
     await p.fill('#note-form [name=author]', '介護 田中')
-    await p.evaluate("document.querySelector('#note-form [name=text]').scrollIntoView({block:'start'})")
     await p.wait_for_timeout(300)
     await shot(p, 'u-new2', [
         ('#note-form [name=text]', 1, {'pos': 'l'}), ('#note-form [name=author]', 2, {'pos': 'l'}),
-        ('#note-form [name=important]', 3, {'pos': 'l'}), ('#nform-save', 4, {'pos': 'l'}),
-    ], clip=['#note-dialog'], pad=8)
+        ('#note-form label:has([name=important])', 3, {'pos': 'r'}), ('#nform-save', 4, {'pos': 'l'}),
+    ], clip=['#note-form [name=text]', '#nform-save'], pad=52, maxh=1400)
     await p.click('#nform-cancel')
     await p.wait_for_timeout(300)
+    await p.set_viewport_size({'width': 1280, 'height': 860})
     # ---- 日付で見る ----
     await shot(p, 'u-date', [('#view-date .quick', 1), ('#view-date label.check', 2), ('#date-more summary', 3), ('#date-list .note', 4)],
                clip=['#view-date'], pad=12, maxh=760)
     # ---- 直す・消す・修正の記録 ----
     await p.evaluate("document.querySelector('[data-hist]') && document.querySelector('[data-hist]').closest('.note').scrollIntoView({block:'center'})")
     await shot(p, 'u-edit', [('.note:has([data-hist]) [data-edit]', 1), ('.note:has([data-hist]) [data-del]', 2), ('[data-hist]', 3)],
-               clip=['.note:has([data-hist])'], pad=26)
+               clip=['.note:has([data-hist])'], pad=44)
     if await p.locator('[data-hist]').count():
+        await p.set_viewport_size({'width': 1280, 'height': 1400})
         await p.locator('[data-hist]').first.click()
-        await p.wait_for_timeout(400)
-        await shot(p, 'u-hist', [('#hist-list .hist-now', 1, {'pos': 'l'}), ('#hist-list .hist-old', 2, {'pos': 'l'})], clip=['#hist-dialog'], pad=8)
+        await p.wait_for_timeout(500)
+        await shot(p, 'u-hist', [('#hist-list .hist-now', 1, {'pos': 'l'}), ('#hist-list .hist-old', 2, {'pos': 'l'})], clip=['#hist-dialog'], pad=52, maxh=1300)
         await p.click('#hist-close')
+        await p.set_viewport_size({'width': 1280, 'height': 860})
     # ---- となり（夜勤のペア）のボタン ----
     await p.evaluate("document.querySelector('#neighbor').scrollIntoView({block:'center'})")
     await shot(p, 'u-nbbtn', [('#neighbor a', 1)], clip=['#neighbor'], pad=30, minw=900)
@@ -218,10 +222,12 @@ async def unit_shots(br):
     await p.wait_for_timeout(1800)
     await close_dialogs(p)
     await shot(p, 'u-pair', [('.whoami-banner.view', 1), ('#btn-new', 2, {'pos': 'l'})])
+    await p.set_viewport_size({'width': 1280, 'height': 1700})
     await p.click('#btn-new')
-    await p.wait_for_timeout(500)
-    await p.evaluate("document.querySelector('#nform-save').scrollIntoView({block:'center'})")
-    await shot(p, 'u-pairnew', [('#note-form [name=author]', 1, {'pos': 'l'})], clip=['#note-dialog'], pad=8)
+    await p.wait_for_timeout(600)
+    await shot(p, 'u-pairnew', [('#note-form [name=author]', 1, {'pos': 'l'})], clip=['#note-form [name=text]', '#nform-save'], pad=52, maxh=1400)
+    await p.click('#nform-cancel')
+    await p.set_viewport_size({'width': 1280, 'height': 860})
     await p.context.close()
 
 
@@ -229,7 +235,7 @@ async def login_shots(br):
     p = await page_for(br, None)
     await p.goto(B + '/login.html')
     await p.wait_for_timeout(1200)
-    await shot(p, 'login1', [('.grid .unit', 1), ('.unit.staff', 2)], clip=['main, .wrap'], pad=0)
+    await shot(p, 'login1', [('.grid .unit', 1), ('.unit.staff', 2)], clip=['main, .wrap'], pad=28)
     await p.locator('.grid .unit').nth(2).click()
     await p.wait_for_timeout(600)
     await shot(p, 'login2', [('input[type=password]', 1, {'pos': 'l'}), ('button[type=submit], .btn', 2, {'pos': 'l'})], clip=['.login-box'], pad=30)
@@ -296,16 +302,17 @@ async def staff_unit_shots(br, who):
     await p.wait_for_timeout(1600)
     await close_dialogs(p)
     await shot(p, f'{tag}-unit', [('#btn-new', 1, {'pos': 'l'}), ('#whoami', 2), ('#view-date .quick', 3)])
+    await p.set_viewport_size({'width': 1280, 'height': 1700})
     await p.click('#btn-new')
-    await p.wait_for_timeout(500)
+    await p.wait_for_timeout(600)
     await p.locator('#nform-patients button').first.click()
     await p.locator('#nform-categories button').nth(5).click()
     await p.fill('#note-form [name=text]', '血圧 132/80。体調は変わりありません。' if who == 'nurse' else 'ご家族と面談しました。来月の計画を説明しました。')
     await p.fill('#note-form [name=author]', '看護 佐藤' if who == 'nurse' else 'ケアマネ 鈴木')
-    await shot(p, f'{tag}-new', [('#nform-patients', 1, {'pos': 'l'}), ('#nform-categories', 2, {'pos': 'l'}), ('#note-form [name=text]', 3, {'pos': 'l'})], clip=['#note-dialog'], pad=8)
-    await p.evaluate("document.querySelector('#nform-save').scrollIntoView({block:'center'})")
-    await shot(p, f'{tag}-new2', [('#note-form [name=author]', 1, {'pos': 'l'}), ('#note-form [name=important]', 2, {'pos': 'l'}), ('#nform-save', 3, {'pos': 'l'})], clip=['#note-dialog'], pad=8)
+    await shot(p, f'{tag}-new', [('#nform-patients', 1, {'pos': 'l'}), ('#nform-categories', 2, {'pos': 'l'}), ('#note-form [name=text]', 3, {'pos': 'l'})], clip=['#nform-patients', '#note-form [name=text]'], pad=52, maxh=1400)
+    await shot(p, f'{tag}-new2', [('#note-form [name=author]', 1, {'pos': 'l'}), ('#note-form label:has([name=important])', 2, {'pos': 'r'}), ('#nform-save', 3, {'pos': 'l'})], clip=['#note-form [name=text]', '#nform-save'], pad=52, maxh=1400)
     await p.click('#nform-cancel')
+    await p.set_viewport_size({'width': 1280, 'height': 860})
     await p.goto(B + '/account.html')
     await p.wait_for_timeout(1000)
     await shot(p, f'{tag}-account', [('#own', 1)] + ([('#admin', 2)] if who == 'care' else []), clip=['#own'] + (['#admin'] if who == 'care' else []), pad=20)

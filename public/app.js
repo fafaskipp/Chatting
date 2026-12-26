@@ -268,18 +268,6 @@ async function loadUnits() {
   } catch {}
 }
 
-// 「⚙️ 管理」の、となりのユニットを選ぶところ
-function renderNeighborSelect() {
-  const sel = $('#unit-form').neighborUnit;
-  const self = BASE.replace('/u/', '');
-  sel.innerHTML =
-    `<option value="">${esc(t('nb.none'))}</option>` +
-    state.units.filter((u) => u.id !== self).map((u) => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
-  sel.value = state.neighborUnit;
-  // となりのユニット＝夜勤のペア。ケアマネジャーが「⚙️ 設定」で決めるので、ここでは変えられない
-  sel.disabled = true;
-}
-
 function patientName(id) {
   const p = state.patients.find((x) => x.id === id);
   return p ? p.name : '';
@@ -1055,7 +1043,6 @@ async function refresh() {
       const f = $('#unit-form');
       if (!f.contains(document.activeElement)) {
         f.unitName.value = state.unitName;
-        renderNeighborSelect();
       }
     }
     else await loadTrash();
@@ -1334,9 +1321,8 @@ $('#unit-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
     const f = e.target;
-    const saved = await api('settings', { method: 'PUT', body: { unitName: f.unitName.value, neighborUnit: f.neighborUnit.value } });
+    const saved = await api('settings', { method: 'PUT', body: { unitName: f.unitName.value } });
     f.unitName.value = saved.unitName;
-    state.neighborUnit = saved.neighborUnit;
     toast(t('toast.saved'));
     refresh();
   } catch (err) {
