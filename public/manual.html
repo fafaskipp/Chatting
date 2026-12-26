@@ -8,18 +8,17 @@
   <script src="/fonts/kaigo-emoji-ranges.js"></script>
   <script src="/emoji.js"></script>
   <style>
-    /* マニュアルの画面：上にタブ（ログインの種類で出るタブがちがう）、下にマニュアル */
-    body.mn { padding: 0; min-height: 100dvh; display: flex; flex-direction: column; background: #eef3ff; }
-    .mn-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); background: #0b0b12; color: #fff; position: relative; }
-    .mn-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #0a84ff, #12d6ff 30%, #ff4fa3 65%, #ff1f5a); box-shadow: 0 0 10px #12d6ff; }
-    .mn-top h1 { margin: 0; font-size: 1.3rem; font-weight: 900; text-shadow: 0 0 10px #12d6ff; }
-    .mn-home { min-height: 44px; padding: 6px 14px; border-radius: 12px; border: 2px solid #12d6ff; color: #fff; text-decoration: none; font-weight: 800; display: inline-flex; align-items: center; box-shadow: 0 0 8px rgba(18, 214, 255, .6); }
-    .mn-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-    .mn-tab { --c: #0a84ff; min-height: 46px; padding: 6px 18px; border-radius: 12px; border: 2px solid var(--c); background: transparent; color: #fff; font: inherit; font-weight: 900; cursor: pointer; }
-    .mn-tab[data-m="nurse"] { --c: #ff1f5a; }
-    .mn-tab[data-m="care"] { --c: #9b4dff; }
-    .mn-tab[aria-selected="true"] { background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 16px 3px var(--c); }
-    .mn-pdf { min-height: 46px; padding: 6px 14px; border-radius: 12px; background: #fff; color: #0b0b12; font-weight: 900; text-decoration: none; display: inline-flex; align-items: center; }
+    /* マニュアルの画面：上にタブ（ログインの種類で出るタブがちがう）、下にマニュアル。落ち着いた白い見た目 */
+    @font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 400; src: url(fonts/biz-udpgothic-jp-400.woff2) format("woff2"); }
+    @font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 700; src: url(fonts/biz-udpgothic-jp-700.woff2) format("woff2"); }
+    body.mn { padding: 0; min-height: 100dvh; display: flex; flex-direction: column; background: #eef1f5; color: #1b2430; font-family: "BIZ UDPGothic Kaigo", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+    .mn-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background: #fff; border-bottom: 1px solid #d8dee6; }
+    .mn-top h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .mn-home, .mn-pdf { min-height: 44px; padding: 6px 16px; border-radius: 10px; border: 1px solid #c4ccd7; background: #fff; color: #1b2430; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; }
+    .mn-tabs { display: flex; gap: 0; margin-left: auto; border: 1px solid #c4ccd7; border-radius: 10px; overflow: hidden; }
+    .mn-tab { min-height: 44px; padding: 6px 20px; border: none; border-left: 1px solid #c4ccd7; background: #fff; color: #1b2430; font: inherit; font-weight: 700; cursor: pointer; }
+    .mn-tab:first-child { border-left: none; }
+    .mn-tab[aria-selected="true"] { background: #1f5fd1; color: #fff; }
     .mn-frame { flex: 1; width: 100%; border: none; display: block; background: transparent; min-height: 70vh; }
     @media (max-width: 600px) { .mn-tabs { margin-left: 0; width: 100%; } .mn-tab { flex: 1; padding: 6px 8px; } }
   </style>
@@ -27,7 +26,7 @@
 <body class="mn">
   <header class="mn-top">
     <a class="mn-home" href="/" data-i18n="fb.home">🏠 ホーム</a>
-    <h1>📖 <span data-i18n="btn.manualShort">マニュアル</span></h1>
+    <h1 data-i18n="btn.manualShort">マニュアル</h1>
     <nav class="mn-tabs" id="mn-tabs" role="tablist"></nav>
     <a class="mn-pdf" id="mn-pdf" href="#" target="_blank" rel="noopener" data-i18n="man.pdf">⬇ PDF・印刷</a>
   </header>
@@ -47,7 +46,7 @@
       const list = me.role === 'unit' ? ['unit'] : ['nurse', 'care'];
       const want = new URLSearchParams(location.search).get('m');
       let cur = list.includes(want) ? want : me.role === 'care' ? 'care' : list[0];
-      const label = { unit: '🍊 ' + t('man.unit'), nurse: '🩺 ' + t('man.nurse'), care: '🗂 ' + t('man.care') };
+      const label = { unit: t('man.unit'), nurse: t('man.nurse'), care: t('man.care') };
       function show() {
         $('#mn-tabs').innerHTML = list.map((m) => `<button type="button" class="mn-tab" role="tab" data-m="${m}" aria-selected="${m === cur}">${esc(label[m])}</button>`).join('');
         $('#mn-frame').src = `/docs/manual-${cur}-ja.html`;

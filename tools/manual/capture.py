@@ -18,22 +18,27 @@ OUT.mkdir(exist_ok=True)
 PW = lambda i: f'Demo-{i}-2027'
 CHROME = '/usr/bin/google-chrome'
 
-# 番号の丸（黒地に白い数字、青く光る輪）と、赤く光る枠
+# 番号の丸（青地に白い数字）と、青い枠
 MARK_JS = r"""
 (items) => {
   document.querySelectorAll('.__mk').forEach((e) => e.remove());
   const miss = [];
   for (const it of items) {
-    const all = document.querySelectorAll(it.sel);
+    let all = [...document.querySelectorAll(it.sel)].filter((e) => e.getClientRects().length);
+    if (it.text) all = all.filter((e) => e.textContent.includes(it.text));
     const el = all[it.nth || 0];
     if (!el) { miss.push(it.sel); continue; }
+    // 開いているダイアログの中の部品には、ダイアログの中に描く（外に描くと、ダイアログの下にかくれる）
+    const host = el.closest('dialog[open]') || document.body;
     const r = el.getBoundingClientRect();
-    const x = r.left + scrollX, y = r.top + scrollY;
+    const hr = host === document.body ? { left: -scrollX, top: -scrollY } : host.getBoundingClientRect();
+    if (host !== document.body) host.style.overflow = 'visible';
+    const x = r.left - hr.left, y = r.top - hr.top;
     if (it.box !== false) {
       const b = document.createElement('div');
       b.className = '__mk';
-      b.style.cssText = `position:absolute;z-index:99998;pointer-events:none;left:${x - 5}px;top:${y - 5}px;width:${r.width + 10}px;height:${r.height + 10}px;border:4px solid #ff1f5a;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 14px 3px rgba(255,31,90,.75);`;
-      document.body.appendChild(b);
+      b.style.cssText = `position:absolute;z-index:99998;pointer-events:none;left:${x - 5}px;top:${y - 5}px;width:${r.width + 10}px;height:${r.height + 10}px;border:3px solid #1f5fd1;border-radius:10px;box-shadow:0 0 0 2px #fff;`;
+      host.appendChild(b);
     }
     if (it.n !== undefined && it.n !== null) {
       const c = document.createElement('div');
@@ -44,10 +49,10 @@ MARK_JS = r"""
       if (pos === 'l') { cx = x - 46; cy = y + r.height / 2 - 19; }
       if (pos === 'r') { cx = x + r.width + 8; cy = y + r.height / 2 - 19; }
       if (pos === 'c') { cx = x + r.width / 2 - 19; cy = y + r.height / 2 - 19; }
-      cx = Math.max(2 + scrollX, cx); cy = Math.max(2 + scrollY, cy);
+      if (host === document.body) { cx = Math.max(2 + scrollX, cx); cy = Math.max(2 + scrollY, cy); }
       c.textContent = it.n;
-      c.style.cssText = `position:absolute;z-index:99999;pointer-events:none;left:${cx}px;top:${cy}px;width:38px;height:38px;border-radius:50%;background:#111;color:#fff;font:800 22px/38px system-ui,sans-serif;text-align:center;border:3px solid #22d3ff;box-shadow:0 0 0 2px #fff,0 0 14px 4px rgba(34,211,255,.85);`;
-      document.body.appendChild(c);
+      c.style.cssText = `position:absolute;z-index:99999;pointer-events:none;left:${cx}px;top:${cy}px;width:36px;height:36px;border-radius:50%;background:#1f5fd1;color:#fff;font:700 21px/36px system-ui,sans-serif;text-align:center;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);`;
+      host.appendChild(c);
     }
   }
   return miss;
@@ -104,7 +109,7 @@ async def shot(p, name, marks=(), clip=None, pad=24, full=False, minw=0, maxh=90
             await p.screenshot(path=path, clip={'x': x1, 'y': y1, 'width': x2 - x1, 'height': y2 - y1}, full_page=True)
     else:
         await p.screenshot(path=path, full_page=full)
-    await p.evaluate("document.querySelectorAll('.__mk').forEach((e) => e.remove())")
+    await p.evaluate("document.querySelectorAll('.__mk').forEach((e) => e.remove()); document.querySelectorAll('dialog').forEach((d) => (d.style.overflow = ''))")
     print('  ✓', name)
 
 
@@ -268,7 +273,9 @@ async def common_shots(br):
     await p.fill('#fb-body', 'メガネがなくても読めるように、文字を大きくするボタンがほしいです。')
     await shot(p, 'fb-write', [('#fb-kindpick', 1), ('#fb-title', 2), ('#fb-body', 3), ('#fb-send', 4, {'pos': 'l'})], clip=['#fb-write'], pad=6)
     await p.keyboard.press('Escape')
-    await p.locator('.fb-card', has_text='夜勤').first.click()
+    # コメントがいちばん多いご意見を開く
+    await p.evaluate("(() => { const cs = [...document.querySelectorAll('.fb-card')]; cs.sort((a, b) => Number(b.querySelector('.fb-c b').textContent) - Number(a.querySelector('.fb-c b').textContent)); cs[0].setAttribute('data-most', '1'); })()")
+    await p.locator('.fb-card[data-most]').click()
     await p.wait_for_timeout(1000)
     await p.evaluate("document.getElementById('fb-thread').scrollTop = 99999")
     await shot(p, 'fb-detail', [('.fb-dvote .fb-votes', 1), ('.fb-steps', 2), ('.fb-chat', 3), ('#fb-ctext', 4)], clip=['#fb-detail'], pad=6)
@@ -308,27 +315,28 @@ async def staff_unit_shots(br, who):
 async def nurse_shots(br):
     p = await page_for(br, 'nurse')
     await p.goto(B + '/nurse.html')
-    await p.wait_for_timeout(1800)
-    await shot(p, 'n-check', [('#np-author', 1), ('.np-filters', 2), ('.np-card', 3), ('.np-circle', 4), ('#np-add', 5, {'pos': 'l'})])
-    await p.locator('.np-card').first.scroll_into_view_if_needed()
-    await shot(p, 'n-card', [('.np-card .np-circle', 1), ('.np-card [data-camtask]', 2), ('.np-card [data-edittask]', 3)], clip=['.np-card'], pad=24)
+    await p.wait_for_timeout(2000)
+    await shot(p, 'n-check', [('.np-tabs', 1), ('#np-author', 2), ('.np-filter.units', 3), ('.np-task', 4), ('#np-add', 5, {'pos': 'l'})])
+    await p.locator('.np-task').first.scroll_into_view_if_needed()
+    await shot(p, 'n-card', [('.np-task .np-circle', 1), ('.np-task [data-edittask]', 2)], clip=['.np-task'], pad=34)
     await p.click('#np-add')
-    await p.wait_for_timeout(600)
-    await shot(p, 'n-add', [], clip=['#np-sheet'], pad=6)
+    await p.wait_for_timeout(700)
+    await shot(p, 'n-add', [], clip=['#np-sheet'], pad=6, maxh=1400)
+    await p.goto(B + '/nurse.html')
+    await p.wait_for_timeout(1500)
+    await p.locator('[data-edittask]').first.click()
+    await p.wait_for_timeout(900)
+    await shot(p, 'n-edit', [('#np-main button', 1, {'text': '今日の分をおわりにする', 'pos': 'l'}), ('#np-main button', 2, {'text': '内容や時間を直す', 'pos': 'l'}),
+                             ('#np-main button', 3, {'text': 'この方に作業を追加', 'pos': 'l'}), ('#np-main button', 4, {'text': 'カメラでとる'}),
+                             ('[data-end]', 5, {'pos': 'l'}), ('[data-end]', None, {'nth': 1})])
     await p.goto(B + '/nurse.html')
     await p.wait_for_timeout(1200)
-    await p.locator('[data-edittask]').first.click()
-    await p.wait_for_timeout(600)
-    await p.evaluate("const s=document.querySelector('#np-sheet'); s.scrollTop = s.scrollHeight")
-    await shot(p, 'n-edit', [('[data-end]', 1)], clip=['#np-sheet'], pad=6)
-    await p.goto(B + '/nurse.html')
-    await p.wait_for_timeout(1000)
     await p.click('[data-tab=memo]')
-    await p.wait_for_timeout(800)
-    await shot(p, 'n-memo', [('.np-filters', 1), ('[data-more]', 2)])
+    await p.wait_for_timeout(1000)
+    await shot(p, 'n-memo', [('.np-filter.units', 1), ('[data-more]', 2)])
     await p.click('[data-tab=history]')
-    await p.wait_for_timeout(800)
-    await shot(p, 'n-history', [('.np-filters', 1)])
+    await p.wait_for_timeout(1000)
+    await shot(p, 'n-history', [('.np-filter.units', 1)])
     await p.context.close()
 
 
@@ -337,49 +345,45 @@ async def care_shots(br):
     await p.goto(B + '/care.html')
     await p.evaluate("localStorage.setItem('kaigo-care-tab','reports')")
     await p.goto(B + '/care.html')
-    await p.wait_for_timeout(1500)
-    await shot(p, 'k-tabs', [('[data-tab=reports]', 1), ('[data-tab=feedback]', 2), ('[data-tab=archive]', 3), ('[data-tab=move]', 4), ('[data-tab=deleted]', 5), ('[data-tab=settings]', 6)], clip=['.np-tabs'], pad=26)
-    await shot(p, 'k-reports', [('.cm-make', 1), ('.cm-rep a[href$="/view"]', 2), ('.cm-rep a[href$="/file"]', 3)])
-    # 報告を開いた画面
+    await p.wait_for_timeout(2000)
+    await shot(p, 'k-tabs', [('[data-tab=reports]', 1, {'pos': 'r'}), ('[data-tab=feedback]', 2, {'pos': 'r'}), ('[data-tab=archive]', 3, {'pos': 'r'}), ('[data-tab=move]', 4, {'pos': 'r'}), ('[data-tab=deleted]', 5, {'pos': 'r'}), ('[data-tab=settings]', 6, {'pos': 'r'})], clip=['.np-tabs'], pad=30, minw=330)
+    await shot(p, 'k-reports', [('.cm-kinds', 1), ('.cm-when', 2), ('#cm-make, [data-make]', 3), ('a[href$="/view"]', 4), ('a[href$="/file"]', 5)])
     rid = await p.evaluate("(async()=>{const r=await (await fetch('/api/care/reports')).json(); return (r.items||r.reports||[])[0]?.id})()")
     if rid:
         q = await p.context.new_page()
         await q.goto(f'{B}/api/care/reports/{rid}/view')
-        await q.wait_for_timeout(1200)
+        await q.wait_for_timeout(1500)
         await shot(q, 'k-reportview', [])
         await q.close()
-    for tab, name, marks in [
-        ('archive', 'k-archive', [('[data-person]', 1)]),
-        ('move', 'k-move', [('[data-move]', 1)]),
-        ('deleted', 'k-deleted', [('.np-filter', 1)]),
-        ('settings', 'k-settings', [('#cm-years', 1), ('#cm-years-save', 2), ('.cm-pairs', 3)]),
-    ]:
+    for tab in ['archive', 'move', 'deleted', 'settings']:
         await p.click(f'[data-tab={tab}]')
-        await p.wait_for_timeout(900)
-        if tab == 'settings':
-            await shot(p, 'k-retention', [('#cm-years', 1), ('#cm-years-save', 2, {'pos': 'r'}), ('.cm-set h3', 3)], clip=['.cm-set .np-note', '#cm-years', '.cm-set h3'], pad=24, maxh=700)
-            await p.evaluate("document.querySelector('.cm-pairs').scrollIntoView({block:'start'})")
-            await shot(p, 'k-pairs', [('[data-pair]', 1), ('.cm-pairs .btn', 2)], clip=['.cm-pairs'], pad=20, maxh=900)
+        await p.wait_for_timeout(1200)
+        if tab == 'archive':
+            await shot(p, 'k-archive', [('[data-person]', 1, {'pos': 'r'})])
+        elif tab == 'move':
+            await shot(p, 'k-move', [('[data-move], [data-mfrom]', 1)])
+        elif tab == 'deleted':
+            await shot(p, 'k-deleted', [('[data-sunit], .np-filter', 1)])
         else:
-            await shot(p, name, marks)
-    # 退所者の1人
+            await shot(p, 'k-retention', [('#cm-years', 1), ('#cm-years-save, .cm-set .btn', 2, {'pos': 'r'})], clip=['.cm-set'], pad=24, maxh=760)
+            await p.evaluate("document.querySelector('.cm-pairs').scrollIntoView({block:'start'})")
+            await shot(p, 'k-pairs', [('[data-pairpick]', 1), ('#cm-pairs-save', 2, {'pos': 'r'})], clip=['.cm-pairs'], pad=20, maxh=1000)
     await p.click('[data-tab=archive]')
-    await p.wait_for_timeout(600)
+    await p.wait_for_timeout(800)
     if await p.locator('[data-person]').count():
         await p.locator('[data-person]').first.click()
-        await p.wait_for_timeout(900)
-        await shot(p, 'k-person', [('[data-readmit]', 1), ('[data-trash]', 2), ('.cm-subtabs', 3)])
-        await p.click('[data-back]')
-    # ご意見タブ
+        await p.wait_for_timeout(1200)
+        await shot(p, 'k-person', [('[data-readmit]', 1), ('[data-trash]', 2), ('[data-sub]', 3)])
+        if await p.locator('[data-back], #cm-back').count():
+            await p.locator('[data-back], #cm-back').first.click()
     await p.click('[data-tab=feedback]')
-    await p.wait_for_timeout(1800)
-    f = p.frame_locator('#cm-fb iframe')
-    await f.locator('.fb-card', has_text='夜勤').first.click()
-    await p.wait_for_timeout(900)
-    await f.locator('.fb-care summary').click()
-    await f.locator('[data-cst=approved]').click()
-    await p.wait_for_timeout(300)
+    await p.wait_for_timeout(2500)
     frame = p.frame(url=lambda u: 'feedback.html' in u)
+    await frame.locator('.fb-card').first.click()
+    await p.wait_for_timeout(1000)
+    await frame.locator('.fb-care summary').click()
+    await frame.locator('[data-cst=approved]').click()
+    await p.wait_for_timeout(300)
     await frame.evaluate("document.querySelector('.fb-care').scrollIntoView({block:'center'})")
     await frame.evaluate(MARK_JS, [{'sel': '.fb-care-st', 'n': 1}, {'sel': '#fb-reason', 'n': 2}, {'sel': '[data-csave]', 'n': 3}, {'sel': '[data-hide]', 'n': 4}])
     await shot(p, 'k-feedback', [])

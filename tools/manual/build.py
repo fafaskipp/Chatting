@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # 説明書を作る — 開発用。tools/manual/shots/*.png（capture.py でとった写真）から、
 #   docs/manual-unit-ja.html / manual-nurse-ja.html / manual-care-ja.html と、それぞれの PDF を作る
-#   python3 tools/manual/build.py            （PDF は Chrome / Chromium で作る。playwright が必要）
-# デザイン：明るい地に、青・赤・黒のネオン（ゲームの画面のような見た目）。字は大きく、黒でくっきり
+#   python3 tools/manual/build.py http://localhost:3920   （PDF はデモのサーバーから開いて Chrome で作る。playwright が必要）
+# デザイン：白い紙に黒い字、色は青1色（注意だけ赤）。字は BIZ UDPゴシックで大きく。飾りは少なく、中身が目立つように
 import asyncio
 import base64
 import io
+import re
 import sys
 from pathlib import Path
 
@@ -38,8 +39,8 @@ def legend(*rows):
     return '<div class="legend">' + ''.join(f'<div class="row"><span class="n">{i + 1 if not isinstance(r, tuple) else r[0]}</span><span>{r if not isinstance(r, tuple) else r[1]}</span></div>' for i, r in enumerate(rows)) + '</div>'
 
 
-tip = lambda h: f'<div class="box tip"><span class="tag">TIP</span>{h}</div>'
-ok = lambda h: f'<div class="box ok"><span class="tag">OK</span>{h}</div>'
+tip = lambda h: f'<div class="box tip"><span class="tag">ポイント</span>{h}</div>'
+ok = lambda h: f'<div class="box ok"><span class="tag">安心</span>{h}</div>'
 careful = lambda h: f'<div class="box careful"><span class="tag">注意</span>{h}</div>'
 two = lambda a, b: f'<div class="two">{a}{b}</div>'
 
@@ -49,128 +50,102 @@ def cap(h, text):
 
 
 CSS = r"""
+@font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 400; src: url(/fonts/biz-udpgothic-jp-400.woff2) format("woff2"); }
+@font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 700; src: url(/fonts/biz-udpgothic-jp-700.woff2) format("woff2"); }
 :root {
   color-scheme: light;
-  --ink: #0c0d14; --muted: #3d4250; --paper: #ffffff; --bg: #eef3ff;
-  --blue: #0a84ff; --cyan: #12d6ff; --red: #ff1f5a; --pink: #ff4fa3; --purple: #9b4dff; --lime: #3ddc84; --yellow: #ffd60a; --black: #0b0b12;
-  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", system-ui, sans-serif;
+  --ink: #1b2430; --muted: #556070; --line: #d8dee6; --soft: #f4f6f9; --paper: #fff;
+  --acc: #1f5fd1; --acc-soft: #eef3fc; --red: #c62828; --red-soft: #fdf1f1;
+  --font: "BIZ UDPGothic Kaigo", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; padding: 18px 10px 40px; color: var(--ink); font-family: var(--font); font-size: 23px; line-height: 1.6;
-  background-color: var(--bg);
-  background-image: linear-gradient(rgba(10,132,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(10,132,255,.07) 1px, transparent 1px);
-  background-size: 28px 28px;
+  margin: 0; padding: 18px 10px 40px; color: var(--ink); font-family: var(--font); font-size: 22px; line-height: 1.65;
+  background-color: #eef1f5;
+  background-image: linear-gradient(rgba(31,95,209,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(31,95,209,.05) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 h1, h2, h3, p { margin: 0; }
-b { font-weight: 800; }
+b { font-weight: 700; }
 
 /* 1ページ（A4 たて） */
-.page {
-  position: relative; width: 100%; max-width: 210mm; min-height: 297mm; margin: 0 auto 24px; padding: 0 0 10mm;
-  background: var(--paper); border: 3px solid var(--black); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
-  box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--acc), 0 0 26px 4px color-mix(in srgb, var(--acc) 45%, transparent);
-}
-.ph {
-  display: flex; align-items: center; gap: 16px; padding: 18px 12mm 16px; background: var(--black); color: #fff; position: relative;
-  background-image: radial-gradient(circle at 92% -20%, color-mix(in srgb, var(--acc) 55%, transparent), transparent 55%), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
-  background-size: auto, 22px 22px;
-}
-.ph::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, var(--blue), var(--cyan) 30%, var(--pink) 65%, var(--red)); box-shadow: 0 0 12px var(--cyan); }
-.ph .no {
-  flex: none; min-width: 74px; padding: 4px 10px 6px; border-radius: 12px; text-align: center; line-height: 1; font-weight: 900;
-  background: #fff; color: var(--black); border: 3px solid var(--acc); box-shadow: 0 0 0 2px var(--black), 0 0 16px 3px var(--acc);
-}
-.ph .no small { display: block; font-size: 13px; letter-spacing: .14em; color: var(--acc2); margin-bottom: 2px; }
-.ph .no b { font-size: 34px; }
-.ph h1 { font-size: 35px; line-height: 1.25; font-weight: 900; letter-spacing: .02em; text-shadow: 0 0 10px color-mix(in srgb, var(--acc) 75%, transparent); }
-.ph .role { margin-left: auto; flex: none; font-size: 16px; font-weight: 800; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--acc); color: #fff; box-shadow: 0 0 10px var(--acc); }
-.body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 14px 12mm 0; }
-.pf { display: flex; justify-content: space-between; align-items: center; margin: 12px 12mm 0; padding-top: 6px; border-top: 3px dotted color-mix(in srgb, var(--acc) 50%, #ccc); color: var(--muted); font-size: 15px; font-weight: 700; }
-.pf .pn { color: #fff; background: var(--black); border-radius: 999px; padding: 1px 12px; box-shadow: 0 0 8px var(--acc); }
+.page { position: relative; width: 100%; max-width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 0 0 9mm; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 3px rgba(20,30,50,.08); }
+.ph { padding: 13mm 14mm 0; }
+.ph .meta { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; letter-spacing: .12em; color: var(--acc); }
+.ph .meta .role { letter-spacing: .04em; color: var(--muted); font-weight: 400; }
+.ph h1 { margin-top: 6px; padding-bottom: 12px; font-size: 32px; line-height: 1.3; font-weight: 700; border-bottom: 1px solid var(--line); position: relative; }
+.ph h1::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 56px; height: 3px; background: var(--acc); }
+.body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 16px 14mm 0; }
+.pf { display: flex; justify-content: space-between; margin: 10px 14mm 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 
-.lead { font-size: 27px; font-weight: 800; line-height: 1.5; }
-.big { font-size: 25px; font-weight: 700; }
+.lead { font-size: 25px; font-weight: 700; line-height: 1.55; }
+.big { font-size: 23px; }
 
-/* 写真：黒い枠と、青く光るふち */
 .frame { display: flex; justify-content: center; }
-.shot { display: block; max-width: 100%; height: auto; border: 3px solid var(--black); border-radius: 12px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--cyan), 0 0 16px 2px rgba(18,214,255,.55); }
-.cap { text-align: center; color: var(--muted); font-size: 18px; font-weight: 800; margin-top: 8px; }
+.shot { display: block; max-width: 100%; height: auto; border: 1px solid #c4ccd7; border-radius: 6px; }
+.cap { text-align: center; color: var(--muted); font-size: 17px; margin-top: 6px; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 
-/* 手順と番号（写真の番号と同じ：黒い丸に、青く光る輪） */
-.n { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--black); color: #fff; font-weight: 900; font-size: 25px; border: 3px solid var(--cyan); box-shadow: 0 0 0 2px #fff, 0 0 12px 3px rgba(18,214,255,.8); }
+/* 番号（写真の番号と同じ：青い丸に白い数字） */
+.n { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #fff; font-weight: 700; font-size: 21px; }
 .step { display: flex; gap: 14px; align-items: flex-start; }
-.step .t { font-size: 28px; font-weight: 900; line-height: 1.4; }
-.step .s { font-size: 23px; margin-top: 2px; color: #1d2130; }
-.legend { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #f4f9ff, #fff5fa); border: 2px solid #dbe6ff; }
-.legend .row { display: flex; gap: 12px; align-items: center; font-size: 25px; line-height: 1.4; }
-.legend .n { width: 40px; height: 40px; font-size: 21px; }
+.step .t { font-size: 25px; font-weight: 700; line-height: 1.45; padding-top: 2px; }
+.step .s { font-size: 21px; margin-top: 2px; color: var(--muted); }
+.legend { display: grid; gap: 7px; padding: 12px 14px; border-radius: 8px; background: var(--soft); }
+.legend .row { display: flex; gap: 12px; align-items: center; font-size: 22px; line-height: 1.45; }
+.legend .n { width: 34px; height: 34px; font-size: 18px; }
 
-/* 色つきの箱 */
-.box { position: relative; border-radius: 14px; padding: 12px 16px 12px 16px; font-size: 23px; border: 3px solid; background: #fff; }
-.box .tag { display: inline-block; margin-right: 10px; padding: 0 10px; border-radius: 8px; font-size: 16px; font-weight: 900; letter-spacing: .08em; color: #fff; vertical-align: 3px; }
-.tip { border-color: #ffb800; box-shadow: 0 0 12px rgba(255,184,0,.45); background: #fffbea; }
-.tip .tag { background: #e09a00; }
-.ok { border-color: var(--lime); box-shadow: 0 0 12px rgba(61,220,132,.5); background: #effcf5; }
-.ok .tag { background: #14a85a; }
-.careful { border-color: var(--red); box-shadow: 0 0 12px rgba(255,31,90,.5); background: #fff1f5; }
-.careful .tag { background: var(--red); }
+.box { border-radius: 6px; padding: 10px 16px; font-size: 21px; background: var(--acc-soft); border-left: 5px solid var(--acc); }
+.box .tag { display: block; font-size: 15px; font-weight: 700; letter-spacing: .1em; color: var(--acc); margin-bottom: 2px; }
+.ok { background: var(--soft); border-left-color: var(--ink); }
+.ok .tag { color: var(--ink); }
+.careful { background: var(--red-soft); border-left-color: var(--red); }
+.careful .tag { color: var(--red); }
 
 /* はじめのページ：このマニュアルの中身 */
-.hero { display: flex; gap: 18px; align-items: center; padding: 10px 18px; border-radius: 18px; background: var(--black); color: #fff; border: 3px solid var(--acc); box-shadow: 0 0 18px 2px var(--acc); }
-.hero .e { font-size: 60px; line-height: 1; filter: drop-shadow(0 0 10px var(--acc)); }
-.hero h2 { font-size: 36px; font-weight: 900; text-shadow: 0 0 12px var(--acc); }
-.hero p { font-size: 21px; color: #d9e3ff; }
-.toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-.toc a { display: flex; gap: 8px; align-items: center; padding: 4px 10px; border-radius: 10px; text-decoration: none; color: var(--ink); font-size: 18px; line-height: 1.35; font-weight: 800; border: 2px solid #d6def2; background: #fff; }
-.toc a:nth-child(4n+1) { border-left: 8px solid var(--blue); }
-.toc a:nth-child(4n+2) { border-left: 8px solid var(--red); }
-.toc a:nth-child(4n+3) { border-left: 8px solid var(--purple); }
-.toc a:nth-child(4n+4) { border-left: 8px solid var(--black); }
-.toc .k { flex: none; font-size: 15px; font-weight: 900; color: #fff; background: var(--black); border-radius: 8px; padding: 1px 8px; box-shadow: 0 0 6px var(--acc); }
-ul.checks { list-style: none; margin: 0; padding: 0; }
-ul.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-ul.checks li { font-size: 19px; margin: 4px 0; padding-left: 1.5em; position: relative; }
-ul.checks li::before { content: "✔"; position: absolute; left: 0; color: #14a85a; font-weight: 900; }
+.hero { padding: 4px 0 6px; }
+.hero h2 { font-size: 34px; font-weight: 700; }
+.hero p { font-size: 21px; color: var(--muted); margin-top: 4px; }
+.toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; border-top: 1px solid var(--line); }
+.toc a { display: flex; gap: 12px; align-items: baseline; padding: 6px 2px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: 18px; line-height: 1.4; }
+.toc .k { flex: none; width: 2em; font-weight: 700; color: var(--acc); text-align: right; font-variant-numeric: tabular-nums; }
+ul.checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+ul.checks li { font-size: 19px; margin: 3px 0; padding-left: 1.3em; position: relative; }
+ul.checks li::before { content: "✓"; position: absolute; left: 0; color: var(--acc); font-weight: 700; }
 
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.cards .c { border: 3px solid var(--black); border-radius: 16px; padding: 12px 16px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--cc, var(--blue)), 0 0 14px var(--cc, var(--blue)); }
-.cards .c:nth-child(2) { --cc: var(--red); } .cards .c:nth-child(3) { --cc: var(--purple); } .cards .c:nth-child(4) { --cc: var(--lime); }
-.cards .e { font-size: 50px; text-align: center; line-height: 1.1; }
-.cards .h { font-size: 28px; font-weight: 900; text-align: center; }
-.cards .d { font-size: 22px; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cards .c { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.cards .e { font-size: 40px; line-height: 1.1; }
+.cards .h { font-size: 24px; font-weight: 700; margin: 4px 0 2px; }
+.cards .d { font-size: 20px; color: var(--ink); }
 
-table.perm { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 19px; border: 3px solid var(--black); border-radius: 14px; overflow: hidden; }
-table.perm th { background: var(--black); color: #fff; padding: 8px; font-size: 19px; }
-table.perm td { padding: 4px 8px; border-top: 2px solid #e3e8f5; text-align: center; font-weight: 800; }
-table.perm td:first-child { text-align: left; font-weight: 700; }
-table.perm tr:nth-child(even) td { background: #f5f8ff; }
-table.perm small { display: block; font-size: 15px; color: var(--muted); }
-.qa { display: grid; gap: 10px; }
-.qa .q { padding: 10px 14px; border-radius: 14px; border: 2px solid #d6def2; font-size: 21px; background: #fff; }
-.qa .q h3 { font-size: 24px; font-weight: 900; margin-bottom: 2px; }
-.qa .q:nth-child(3n+1) h3::before { content: "Q "; color: var(--blue); }
-.qa .q:nth-child(3n+2) h3::before { content: "Q "; color: var(--red); }
-.qa .q:nth-child(3n) h3::before { content: "Q "; color: var(--purple); }
-ol.rules { margin: 0; padding: 0; list-style: none; counter-reset: r; display: grid; gap: 12px; }
-ol.rules li { counter-increment: r; display: flex; gap: 14px; align-items: flex-start; font-size: 24px; }
-ol.rules li::before { content: counter(r); flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--black); color: #fff; font-weight: 900; border: 3px solid var(--pink); box-shadow: 0 0 10px var(--pink); }
+table.perm { width: 100%; border-collapse: collapse; font-size: 19px; }
+table.perm th { background: var(--soft); padding: 8px 6px; font-size: 17px; border-bottom: 2px solid var(--ink); }
+table.perm td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: center; font-weight: 700; }
+table.perm td:first-child { text-align: left; font-weight: 400; }
+table.perm small { display: block; font-size: 14px; color: var(--muted); font-weight: 400; }
+.qa { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.qa .q { padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 20px; }
+.qa .q h3 { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+.qa .q h3::before { content: "Q. "; color: var(--acc); }
+ol.rules { margin: 0; padding: 0; list-style: none; counter-reset: r; display: grid; gap: 14px; }
+ol.rules li { counter-increment: r; display: flex; gap: 14px; align-items: flex-start; font-size: 22px; }
+ol.rules li::before { content: counter(r); flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #fff; font-weight: 700; }
 
-/* 説明書の中のタブ（アプリの「📖 マニュアル」から開いたとき）では、外の余白を小さく */
 @media (max-width: 600px) {
-  body { font-size: 19px; padding: 8px 4px 24px; }
-  .page { min-height: 0; border-radius: 14px; }
-  .ph h1 { font-size: 26px; } .ph .no b { font-size: 26px; } .ph .role { display: none; }
-  .step .t { font-size: 22px; } .legend .row { font-size: 19px; } .box { font-size: 18px; }
-  .two, .cards, .toc { grid-template-columns: 1fr; }
+  body { font-size: 18px; padding: 8px 4px 24px; }
+  .page { min-height: 0; }
+  .ph { padding: 18px 16px 0; } .body { padding: 14px 16px 0; } .pf { margin: 10px 16px 0; }
+  .ph h1 { font-size: 24px; } .step .t { font-size: 21px; } .legend .row { font-size: 18px; } .box { font-size: 17px; }
+  .two, .cards, .toc, ul.checks { grid-template-columns: 1fr; }
 }
 @media print {
   @page { size: A4; margin: 0; }
   body { background: #fff; padding: 0; }
-  .page { margin: 0; border-radius: 0; border: none; box-shadow: none; width: 210mm; height: 297mm; min-height: 0; page-break-after: always; break-after: page; }
-  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page { margin: 0; border-radius: 0; border: none; box-shadow: none; width: 210mm; height: 297mm; min-height: 0; break-after: page; }
+  .page:last-child { break-after: auto; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 """
@@ -182,6 +157,10 @@ ROLES = {
 }
 
 
+# 見出しの先頭の絵文字はとる（落ち着いた見た目にするため。本文の中の絵文字は、ボタンの絵と同じなので残す）
+plain = lambda t: re.sub(r'\s+', ' ', re.sub('[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]+\s*', '', t)).strip(' ・')
+
+
 def render(role, pages):
     r = ROLES[role]
     total = len(pages)
@@ -190,18 +169,18 @@ def render(role, pages):
     for i, (title, body, numbered) in enumerate(pages):
         if numbered:
             no += 1
-        badge = f'<span class="no"><small>STAGE</small><b>{no:02d}</b></span>' if numbered else f'<span class="no"><small>START</small><b>{r["icon"]}</b></span>'
+        label = f'STEP {no:02d}' if numbered else 'はじめに'
         out.append(f'''<section class="page" id="p{i + 1}">
-  <header class="ph">{badge}<h1>{title}</h1><span class="role">{r["icon"]} {r["short"]}</span></header>
+  <header class="ph"><div class="meta"><span>{label}</span><span class="role">介護日記　{r["title"]}</span></div><h1>{plain(title)}</h1></header>
   <div class="body">{body}</div>
-  <footer class="pf"><span>📒 介護日記　{r["title"]}</span><span class="pn">{i + 1} / {total}</span></footer>
+  <footer class="pf"><span>介護日記　{r["title"]}</span><span>{i + 1} / {total}</span></footer>
 </section>''')
     return f'''<!doctype html>
 <html lang="ja"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>介護日記 {r["title"]}</title>
-<style>:root {{ --acc: {r["acc"]}; --acc2: {r["acc2"]}; }}{CSS}</style>
+<style>{CSS}</style>
 </head>
 <body>
 {chr(10).join(out)}
@@ -211,12 +190,12 @@ def render(role, pages):
 
 def toc_page(role, intro, items, safe):
     r = ROLES[role]
-    links = ''.join(f'<a href="#p{p}"><span class="k">{p}</span>{t}</a>' for t, p in items)
+    links = ''.join(f'<a href="#p{p}"><span class="k">{p}</span>{plain(t)}</a>' for t, p in items)
     return (
         'このマニュアルの中身',
-        f'''<div class="hero"><span class="e">{r["icon"]}</span><div><h2>{r["title"]}</h2><p>{intro}</p></div></div>
+        f'''<div class="hero"><h2>{r["title"]}</h2><p>{intro}</p></div>
         <div class="toc">{links}</div>
-        <div class="box ok"><span class="tag">安心</span><ul class="checks">{"".join(f"<li>{s}</li>" for s in safe)}</ul></div>''',
+        <div class="box ok"><span class="tag">安心してください</span><ul class="checks">{"".join(f"<li>{s}</li>" for s in safe)}</ul></div>''',
         False,
     )
 
@@ -267,7 +246,7 @@ def p_help(role):
 
 
 def p_fb1():
-    return ('💬 ご意見ボックス ①　見る・👍👎', f'''
+    return ('💬 ご意見ボックス ①　見る・賛成と反対', f'''
     <p class="big">アプリの <b>困りごと・希望・要望</b> を、全ユニットで出し合う場所です。ホームの <b>💬 ご意見ボックス</b> から開きます。</p>
     {img('fb-list', 440)}
     {legend('<b>状態</b>ごとの数。押すと、その状態だけ', '<b>種類</b>：😣 困りごと・🙏 希望・💡 要望', '<b>👍 賛成・👎 反対</b>：もう一度押すと取り消し', '<b>💬</b>：話し合い（コメント）を開く', '<b>✏️ 書く</b>：新しいご意見')}
@@ -292,7 +271,7 @@ def p_rules():
       <li><span><b>画面を開いたまま席をはなれない。</b><br>看護師・ケアマネジャーは、使い終わったら「ログアウト」。</span></li>
       <li><span><b>正式な記録は、今までどおり ほのぼの に。</b><br>介護日記は「今、みんなで知っておくこと」の共有です。</span></li>
     </ol>
-    <div class="box ok" style="margin-top:8px"><span class="tag">連絡</span><b>わからないときは、聞いてください。</b>聞くのは、はずかしいことではありません。</div>''', False)
+    <div class="box ok" style="margin-top:8px"><span class="tag">さいごに</span><b>わからないときは、聞いてください。</b>聞くのは、はずかしいことではありません。</div>''', False)
 
 
 def perm_table(highlight):
@@ -452,25 +431,23 @@ def nurse_pages():
     P = [None, p_press(), p_login('nurse'), p_firstpw('nurse')]
     P += staff_unit_pages('n', '看護師')
     P.append(('🩺 看護師ページ ①　チェックリスト', f'''
-    <p class="big">ホームの「🩺 看護師ページ」。上のタブで ✅チェックリスト・📝メモ・📜履歴。<b>まだの人が上</b> に出ます。</p>
+    <p class="big">ホームの「🩺 看護師ページ」。<b>まだの作業が上</b>、時間をすぎた作業は赤く出ます。</p>
     {img('n-check', 520)}
-    {legend('<b>記入者</b>：自分の名前を1回打つ（7:00 と 20:00 に消えます）', '<b>ユニット・分類</b>でしぼる（赤い数字＝まだの数）', '<b>1人1枚のカード</b>', '<b>○</b>：やったら押す', '<b>＋ 作業を追加</b>')}''', True))
-    P.append(('🩺 看護師ページ ②　○を押す・写真', f'''
-    {img('n-card', 330)}
-    {legend('<b>○</b>：やったら1回押す → 緑の ✓「実施済 時刻・名前」', '<b>📷</b>：処置の写真を足す（何回でも）', '<b>✏️</b>：直す・終える')}
-    {step(1, '取り消すときは ✓ を <b>2回</b> 押します', '1回目で「もう一度で取消」。')}
-    {tip('<b>赤い枠</b>＝時間をすぎて まだ。<b>次の日</b>は全部 ○ にもどります（作業は残ります）。')}''', True))
-    P.append(('🩺 看護師ページ ③　作業を追加する', f'''
-    {two(img('n-add', 760), legend('ユニット', '利用者', '分類（ないときは「＋ 分類を追加」）', '作業の内容・📷 写真', '時間：朝・昼・夕・時間指定・就寝前', 'くり返し：毎日・今日のみ・3日間・1週間', '緑の「保存する」'))}
-    {tip('<b>1日3回</b>の薬は、朝・昼・夕の3つにします。<b>決まった日だけ</b>の処置は、その日に「今日のみ」で入れます。')}''', True))
-    P.append(('🩺 看護師ページ ④　直す・終える', f'''
+    {legend('<b>メニュー</b>：チェックリスト・メモ・履歴', '<b>記入者</b>：押して自分の名前をえらぶ（7:00 と 20:00 に消えます）', '<b>ユニット・分類</b>でしぼる（数字＝まだの数）。ならべ方も変えられます', '<b>1つの作業</b>：だれの・何を・いつ', '<b>＋ 作業を追加</b>')}''', True))
+    P.append(('🩺 看護師ページ ②　おわったら ○ を押す', f'''
+    {img('n-card', 230)}
+    {legend('<b>○（まだ）</b>：やったら1回押す → ✓ と時刻・名前が出ます', '<b>くわしく</b>：写真・直す・終える')}
+    {step(1, '取り消すときは ✓ を <b>2回</b> 押します', '1回目で「もう一度で取消」と出ます。')}
+    {tip('<b>次の日</b>は全部 ○ にもどります（作業そのものは残ります）。')}''', True))
+    P.append(('🩺 看護師ページ ③　くわしく（写真・直す・終える）', f'''
     {img('n-edit', 560)}
-    {legend('治った・やめたときは「治癒で終了」「中止で終了」を <b>2回</b>')}
-    {ok('<b>消えません。</b>「📜 履歴」に残ります。')}
-    {tip('「今日のみ」「3日間」「1週間」は、期間がおわると <b>自動で履歴へ</b>（期間終了）。')}''', True))
+    {legend('<b>今日の分をおわりにする</b>（○を押すのと同じ）', '<b>内容や時間を直す</b>', '<b>この方に作業を追加</b>', '<b>写真</b>：カメラでとる・何枚もえらぶ。前の写真とくらべられます', '<b>治った・中止</b>：2回押すと履歴へ（消えません。写真も残ります）')}''', True))
+    P.append(('🩺 看護師ページ ④　作業を追加する', f'''
+    {two(img('n-add', 760), legend('<b>だれの作業か</b>（ユニット → 利用者）', '<b>種類</b>：処置・薬・排便・その他（ふやせます）', '<b>内容</b>（写真もつけられます）', '<b>いつするか</b>：朝・昼・夕・就寝前・時間をきめる', '<b>いつまで</b>：毎日・今日だけ・3日間・1週間', '<b>保存する</b>'))}
+    {tip('<b>1日3回</b>の薬は、朝・昼・夕の3つをえらびます。<b>決まった日だけ</b>の処置は「今日だけ」。期間がおわると自動で履歴へ移ります。')}''', True))
     P.append(('🩺 看護師ページ ⑤　メモ・履歴', f'''
-    {two(cap(img('n-memo', 520), '📝 メモ'), cap(img('n-history', 520), '📜 履歴'))}
-    {legend('<b>ユニット</b>でしぼる', '<b>もっと見る</b>：その人の全部')}
+    {two(cap(img('n-memo', 520), 'メモ'), cap(img('n-history', 520), '履歴'))}
+    {legend('<b>ユニット</b>でしぼる', '<b>前のメモを見る</b>：その方の全部')}
     {careful('看護師ページの内容は <b>看護師だけ</b> 見られます。ユニットには出ません。正式な記録は、今までどおり書いてください。')}''', True))
     P.append(p_help('nurse'))
     P.append(p_fb1())
@@ -488,35 +465,36 @@ def care_pages():
     P = [None, p_press(), p_login('care'), p_firstpw('care')]
     P += staff_unit_pages('k', 'ケアマネジャー')
     P.append(('🗂 ケアマネジャーのページ', f'''
-    <p class="big">ホームの「🗂 ケアマネジャーのページ」。<b>ケアマネジャーだけ</b> 開けます。</p>
-    {img('k-tabs', 160)}
-    {legend('<b>📄 月次報告</b>：毎月・毎年度の報告', '<b>💬 ご意見</b>：ご意見ボックスの状態を変える', '<b>🚪 退所者</b>：退所した方の記録', '<b>🔀 移動</b>：入所中の方を別のユニットへ', '<b>🗑 削除記録</b>：ユニットで消された記録', '<b>⚙️ 設定</b>：保存期間・夜勤のペア')}''', True))
+    <p class="big">ホームの「ケアマネジャーのページ」。<b>ケアマネジャーだけ</b> 開けます。左のメニューで画面を切りかえます（スマホでは下）。</p>
+    {img('k-tabs', 430)}
+    {legend('<b>月次報告</b>：毎月・毎年度の報告', '<b>ご意見</b>：ご意見ボックスの状態を変える', '<b>退所者</b>：退所した方の記録', '<b>移動</b>：入所中の方を別のユニットへ', '<b>削除記録</b>：ユニットで消された記録', '<b>設定</b>：保存期間・夜勤のペア')}''', True))
     P.append(('📄 月次報告 ①　一覧', f'''
-    {img('k-reports', 520)}
-    {legend('<b>作り直す</b>：月（年度）をえらんで作る。前の版も残ります', '<b>📄 開く（印刷）</b>：PDFのように見る・印刷', '<b>⬇ PDF</b>：PDFのファイル')}
+    {img('k-reports', 400)}
+    {legend('<b>どちらの報告か</b>：月次報告・年度報告', '<b>年と月</b>をえらぶ（「未読」はまだ開いていない報告）', '<b>作り直す</b>：前の版も残ります', '<b>開いて印刷</b>：A4の紙のように見る・印刷', '<b>PDF</b>：PDFのファイル')}
+    {tip('数字のカードを押すと、下のグラフがその数字に変わります（どのユニットが多いか）。')}
     {ok('<b>毎月1日</b>に前の月の分を自動で作ります。<b>年度報告</b>（4月〜3月）は4月1日。サーバーが止まっていた月も、起動したときに作ります。')}''', True))
     P.append(('📄 月次報告 ②　開く・印刷', f'''
     {img('k-reportview', 600)}
     <p class="big">A4の紙のように出ます。上の <b>🖨 印刷する</b>・<b>⬇ PDF</b>・<b>✕ 閉じる</b>。</p>
     {tip('中身は <b>数だけ</b>（記録・重要・ヒヤリハット・事故・受診・写真・退所）。看護師ページのデータは入りません。')}''', True))
     P.append(('🚪 退所者', f'''
-    {two(img('k-archive', 520), img('k-person', 520))}
-    {legend('<b>開く</b>：その方の記録・看護の記録・写真', '<b>🏠 再入所</b>：空いている枠へ、記録ごと もどす', '<b>🗑 すべて削除</b>（2回）：保存期間がすぎてから')}
+    {two(cap(img('k-archive', 520), '一覧：開く'), cap(img('k-person', 520), '1人の画面'))}
+    {legend('<b>再入所</b>：空いている枠へ、記録ごと もどす', '<b>すべて削除</b>（2回）：保存期間がすぎてから', '<b>記録・看護の記録・写真</b>をタブで見る')}
     {careful('<b>保存期間</b>（退所から5年。2年より短くできない）がすぎるまでは、すべて削除・写真の削除は 🔒 でできません。')}''', True))
     P.append(('🔀 ユニット移動・🗑 削除記録', f'''
     {two(cap(img('k-move', 500), '🔀 移動'), cap(img('k-deleted', 500), '🗑 削除記録'))}
     {legend('<b>移動</b>：入所中の方を、記録ごと別のユニットへ（自動でバックアップ）', '<b>削除記録</b>：ユニットで消された記録（見るだけ）。修正の記録も見られます')}''', True))
     P.append(('⚙️ 設定 ①　保存期間', f'''
     {img('k-retention', 470)}
-    {legend('<b>年数</b>をえらぶ（はじめは5年。2年〜30年）', '<b>保存</b>：2回押して決まる', '<b>変えた記録</b>：いつ・だれが・何年から何年へ')}
+    {legend('<b>年数</b>をえらぶ（はじめは5年。2年より短くできない）', '<b>保存</b>：2回押して決まる。下に「変えた記録」が残ります')}
     {careful('年数を変える前に、<b>市町村の条例</b> の年数をたしかめてください。')}''', True))
     P.append(('⚙️ 設定 ②　夜勤のペア', f'''
     {img('k-pairs', 600)}
-    {legend('<b>ペア</b>をえらぶ（片方をえらぶと、相手も自動で合わせます）', '<b>ペアを保存する</b>：2回押して決まる')}
+    {legend('<b>ペアにしたいユニットを2つ</b>押す', '<b>ペアを保存する</b>：2回押して決まる')}
     {tip('ユニットのアカウントが見られるのは、<b>自分のユニットとペアのユニットだけ</b>。はじめは モモ↔うめ・かき↔びわ・なし↔ゆず・みかん↔りんご。')}''', True))
     P.append(('💬 ご意見の状態を変える', f'''
     {img('k-feedback', 560)}
-    {legend('<b>状態</b>：受付 → 検討中 → 承認 → 対応中 → 完了、または 却下', '<b>ひとこと</b>（却下のときは理由が必要）。話し合いにも出ます', '<b>この状態にする</b>', '<b>🙈 非表示</b>：ルールに合わない投稿（消えずに残り、もどせます）')}''', True))
+    {legend('<b>状態</b>：受付 → 検討中 → 承認 → 対応中 → 完了、または 却下', '<b>ひとこと</b>（却下のときは理由が必要）。話し合いにも出ます', '<b>この状態にする</b>', '<b>非表示</b>：ルールに合わない投稿（消えずに残り、もどせます）')}''', True))
     P.append(('🔑 全員のアカウント', f'''
     {img('k-account', 600)}
     {legend('<b>自分のパスワード</b>を変える', '<b>全アカウント</b>：名前と、新しいパスワードを決めて「保存」')}
@@ -533,16 +511,32 @@ def care_pages():
     return P
 
 
-async def make_pdfs(files):
+async def make_pdfs(files, url):
+    """PDF は、デモのサーバーから開いて作る（BIZ UDPゴシックの字を /fonts/ から読むため）。
+    url がないときは、ファイルを直接開く（字はパソコンにある字になる）"""
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
         br = await pw.chromium.launch(executable_path='/usr/bin/google-chrome')
-        p = await br.new_page()
         for f in files:
-            await p.goto(f.as_uri())
-            await p.wait_for_timeout(500)
+            c = await br.new_context()
+            p = await c.new_page()
+            if url:
+                who = 'kaki' if 'unit' in f.name else 'care'
+                await p.goto(url + '/login.html')
+                r = await p.request.post(url + '/api/login', data={'id': who, 'password': f'Demo-{who}-2027'})
+                assert r.ok, 'login ' + who
+                await p.goto(f'{url}/docs/{f.name}')
+            else:
+                await p.goto(f.as_uri())
+            await p.evaluate('document.fonts.ready')
+            await p.wait_for_timeout(800)
+            await p.emulate_media(media='print')
+            over = await p.evaluate("""[...document.querySelectorAll('.page')].map((pg, i) => [i + 1, Math.round(pg.querySelector('.pf').getBoundingClientRect().bottom - pg.getBoundingClientRect().bottom)]).filter((x) => x[1] > 0)""")
+            if over:
+                print('  ⚠ はみ出し（ページ, px）:', f.name, over)
             await p.pdf(path=str(f.with_suffix('.pdf')), format='A4', print_background=True, margin={'top': '0', 'right': '0', 'bottom': '0', 'left': '0'})
             print('  PDF', f.with_suffix('.pdf').name)
+            await c.close()
         await br.close()
 
 
@@ -555,7 +549,8 @@ def main():
         files.append(f)
         print('  HTML', f.name, f'{len(html) // 1024} KB')
     if '--no-pdf' not in sys.argv:
-        asyncio.run(make_pdfs(files))
+        url = next((a for a in sys.argv[1:] if a.startswith('http')), '').rstrip('/')
+        asyncio.run(make_pdfs(files, url))
 
 
 main()
