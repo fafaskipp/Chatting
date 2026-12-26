@@ -270,7 +270,7 @@ async def common_shots(br):
     # ご意見ボックス
     await p.goto(B + '/feedback.html')
     await p.wait_for_timeout(1500)
-    await shot(p, 'fb-list', [('#fb-stats', 1), ('#fb-kinds', 2), ('.fb-card .fb-votes', 3), ('.fb-card .fb-c', 4), ('#fb-new', 5, {'pos': 'l'})])
+    await shot(p, 'fb-list', [('#fb-stats', 1), ('#fb-kinds', 2), ('.fb-card .fb-votes', 3), ('.fb-card .fb-c', 4), ('#fb-new', 5, {'pos': 'l'}), ('#fb-print', 6)])
     await p.click('#fb-new')
     await p.wait_for_timeout(500)
     await p.click('[data-pick=hope]')
@@ -352,7 +352,7 @@ async def care_shots(br):
     await p.evaluate("localStorage.setItem('kaigo-care-tab','reports')")
     await p.goto(B + '/care.html')
     await p.wait_for_timeout(2000)
-    await shot(p, 'k-tabs', [('[data-tab=reports]', 1, {'pos': 'r'}), ('[data-tab=feedback]', 2, {'pos': 'r'}), ('[data-tab=archive]', 3, {'pos': 'r'}), ('[data-tab=move]', 4, {'pos': 'r'}), ('[data-tab=deleted]', 5, {'pos': 'r'}), ('[data-tab=settings]', 6, {'pos': 'r'})], clip=['.np-tabs'], pad=30, minw=330)
+    await shot(p, 'k-tabs', [('[data-tab=reports]', 1, {'pos': 'r'}), ('[data-tab=feedback]', 2, {'pos': 'r'}), ('[data-tab=archive]', 3, {'pos': 'r'}), ('[data-tab=move]', 4, {'pos': 'r'}), ('[data-tab=deleted]', 5, {'pos': 'r'}), ('[data-tab=accounts]', 6, {'pos': 'r'}), ('[data-tab=settings]', 7, {'pos': 'r'})], clip=['.np-tabs'], pad=30, minw=330)
     await shot(p, 'k-reports', [('.cm-kinds', 1), ('.cm-when', 2), ('#cm-make, [data-make]', 3), ('a[href$="/view"]', 4), ('a[href$="/file"]', 5)])
     rid = await p.evaluate("(async()=>{const r=await (await fetch('/api/care/reports')).json(); return (r.items||r.reports||[])[0]?.id})()")
     if rid:
@@ -374,6 +374,16 @@ async def care_shots(br):
             await shot(p, 'k-retention', [('#cm-years', 1), ('#cm-years-save, .cm-set .btn', 2, {'pos': 'r'})], clip=['.cm-set'], pad=24, maxh=760)
             await p.evaluate("document.querySelector('.cm-pairs').scrollIntoView({block:'start'})")
             await shot(p, 'k-pairs', [('[data-pairpick]', 1), ('#cm-pairs-save', 2, {'pos': 'r'})], clip=['.cm-pairs'], pad=20, maxh=1000)
+    # アカウント：りんごのパスワードをリセットして、仮のパスワードが出たところ（とったあと、デモのパスワードにもどす）
+    await p.click('[data-tab=accounts]')
+    await p.wait_for_timeout(1000)
+    await p.click('[data-acreset=ringo]')
+    await p.click('[data-acreset=ringo]')
+    await p.wait_for_timeout(1200)
+    await p.evaluate("document.querySelector('.cm-temp').scrollIntoView({block:'center'})")
+    await shot(p, 'k-accounts', [('[data-acsave=ringo]', 1), ('[data-acreset=ringo]', 2), ('.cm-temp', 3)], clip=['.cm-acrow:has([data-acreset=ringo])', '.cm-acrow:has([data-acreset=mikan])'], pad=30, maxh=900)
+    await p.request.put(B + '/api/accounts/ringo', data={'password': PW('ringo')})
+    await p.click('[data-tempclose]')
     await p.click('[data-tab=archive]')
     await p.wait_for_timeout(800)
     if await p.locator('[data-person]').count():

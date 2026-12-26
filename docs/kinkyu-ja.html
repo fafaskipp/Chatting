@@ -10,21 +10,22 @@
     --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #e9ede4; color: var(--ink); font-family: var(--font); }
-  .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 9mm 12mm 7mm; display: flex; flex-direction: column; gap: 2.6mm; }
-  h1 { margin: 0; font-size: 24pt; line-height: 1.2; color: #fff; background: var(--red); border-radius: 4mm; padding: 3mm 5mm; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 8mm 12mm 6mm; display: flex; flex-direction: column; gap: 2.2mm; }
+  h1 { margin: 0; font-size: 22pt; line-height: 1.2; color: #fff; background: var(--red); border-radius: 4mm; padding: 2.5mm 5mm; }
   h1 small { display: block; font-size: 12.5pt; font-weight: 700; opacity: .95; margin-top: 1mm; }
   h2 { margin: 0 0 1.5mm; font-size: 13.5pt; }
-  .fill { display: grid; grid-template-columns: auto 1fr; gap: 1.5mm 4mm; font-size: 12pt; font-weight: 700; border: 2px solid var(--line); border-radius: 4mm; padding: 3mm 5mm; }
-  .fill span:nth-child(even) { border-bottom: 2px dotted #9aa58f; min-height: 7mm; }
-  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 1.6mm; }
-  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 11mm 1fr; gap: 3mm; align-items: start; font-size: 12.5pt; line-height: 1.4; }
+  .fill { display: grid; grid-template-columns: auto 1fr; gap: 1.2mm 4mm; font-size: 12pt; font-weight: 700; border: 2px solid var(--line); border-radius: 4mm; padding: 3mm 5mm; }
+  .fill span:nth-child(even) { border-bottom: 2px dotted #9aa58f; min-height: 6mm; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 1.1mm; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 11mm 1fr; gap: 3mm; align-items: start; font-size: 11.8pt; line-height: 1.36; }
   ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 10mm; height: 10mm; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; font-size: 15pt; }
   ol.steps b { font-size: 13.5pt; }
-  .box { border-radius: 4mm; padding: 2.5mm 5mm; font-size: 11.5pt; line-height: 1.45; }
+  .box { border-radius: 4mm; padding: 2.5mm 4mm; font-size: 11pt; line-height: 1.42; }
   .box ul { margin: 0; padding-left: 5mm; }
   .no { background: var(--soft-red); border: 2px solid #ef9a9a; }
   .paper { background: var(--soft-yellow); border: 2px solid #ffd54f; }
   .weekly { background: var(--soft-blue); border: 2px solid #90caf9; }
+  .key { background: #f3efff; border: 2px solid #b39ddb; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
   footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 10pt; color: var(--muted); border-top: 2px solid var(--line); padding-top: 2mm; }
   @media screen { .page { margin: 10px auto; box-shadow: 0 2px 10px rgba(0,0,0,.15); } }
@@ -63,12 +64,14 @@
     </div>
   </div>
 
+  <div class="box key"><b>🔑 パスワードを わすれたら</b>　ユニット・看護師 → ケアマネジャーに 言う（ページの「アカウント」で リセット）。　ケアマネジャー → このパソコンの <b>reset-password.bat</b> を ダブルクリック → <b>care</b> → <b>y</b> → 出てきた 6けたの 数字で ログインして、新しい パスワードを 決める。</div>
+
   <div class="box no">
     <h2>🚫 ぜったいに しないこと</h2>
     <ul>
       <li><b>C:\KaigoNikki\data</b> フォルダを 消す・うごかす・名前を変える（全部の記録が 入っています）</li>
       <li>黒い窓に 文字を 打つ・わからないまま <b>update.bat</b>・<b>rollback.bat</b> を 押す</li>
-      <li>パスワードを この紙に 書く</li>
+      <li>パスワードを この紙に 書く・このパソコンの Windows のパスワードを ほかの人に 教える</li>
     </ul>
   </div>
 

@@ -468,6 +468,13 @@
   "man.care": "Care manager",
   "err.manualRole": "Manual ini tidak bisa dibuka dengan akun ini",
   // ご意見ボックス
+  "fb.print": "🖨 Cetak",
+  "fb.printTitle": "Daftar Kotak Saran (untuk rapat leader)",
+  "fb.printSub": "Per {date} · {filter} · {n} saran",
+  "fb.printDo": "🖨 Cetak",
+  "fb.printNone": "Tidak ada saran untuk dicetak",
+  "fb.printBlocked": "Jendela baru tidak bisa dibuka. Izinkan pop-up",
+  "fb.printMemo": "Catatan rapat",
   "tour.h.fb": "💬 Kotak Saran: tulis masalah, harapan, dan keinginan soal aplikasi, atau beri 👍 / 👎 dan komentar pada saran unit lain.",
   "home.fbName": "Kotak Saran",
   "home.fbSub": "Masalah, harapan, keinginan",

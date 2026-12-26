@@ -5,7 +5,7 @@
 // ・どちらも保存期間（⚙️ 設定、はじめは5年）がすぎるまでは押せない
 // ・大事な操作（すべて削除・写真の削除）は、2回押す
 (function () {
-  const TABS = { reports: '月次報告', feedback: 'ご意見', archive: '退所者', move: 'ユニット移動', deleted: '削除記録', settings: '設定' };
+  const TABS = { reports: '月次報告', feedback: 'ご意見', archive: '退所者', move: 'ユニット移動', deleted: '削除記録', accounts: 'アカウント', settings: '設定' };
   const REASONS = { healed: '治った', stopped: '中止', period: '期間が終わった', discharged: '退所' };
   const ARM_MS = 3500;
   const WEEK = '日月火水木金土';
@@ -36,6 +36,8 @@
     mv: { from: '', id: '', to: '', slot: 0 }, // 移動の画面でえらんだもの
     undoMove: null,
     pairPick: '', // 夜勤のペアを変えるとき、1つ目に押したユニット
+    accounts: null, // 全アカウント（名前・パスワードの管理）
+    tempPw: null, // { id, pw } リセットしたときの仮のパスワード（この画面にだけ出す）
   };
 
   function toast(msg, undo) {
@@ -385,6 +387,56 @@
     </article>`;
   }
 
+  // ---------- アカウント（名前を変える・パスワードをリセットする） ----------
+  // ・リセットすると、仮のパスワード（6けたの数字）を作って、この画面に出す。本人に口で伝える
+  // ・その人は全部の端末でログアウトになり、次のログインで、自分のパスワードに変えるまで何も開けない
+  // ・自分（ケアマネジャー）のパスワードは「自分のパスワードを変える」から。忘れたときはサーバーのパソコンの reset-password.bat
+  const ROLE = { unit: 'ユニット', nurse: '看護師', care: 'ケアマネジャー' };
+  function accountsView() {
+    const list = state.accounts;
+    if (!list) return '<p class="np-empty">読み込み中…</p>';
+    const row = (a) => {
+      const self = a.role === 'care';
+      const icon = a.role === 'unit' ? fruit(a.unit, '', 32) : `<span class="cm-acic" aria-hidden="true">${a.role === 'nurse' ? '看' : 'ケ'}</span>`;
+      const temp = state.tempPw && state.tempPw.id === a.id
+        ? `<div class="cm-temp" role="status">仮のパスワード：<b>${esc(state.tempPw.pw)}</b><span>本人に口で伝えてください。紙に書いて置かないでください。次のログインで、本人が新しいパスワードを決めます。</span><button type="button" class="btn sub" data-tempclose="1">伝えたので閉じる</button></div>`
+        : '';
+      const reset = self
+        ? '<a class="btn sub" href="/account.html">自分のパスワードを変える</a>'
+        : `<button type="button" class="btn sub ${isArmed('reset:' + a.id) ? 'armed' : ''}" data-acreset="${esc(a.id)}">${isArmed('reset:' + a.id) ? 'もう一度押すとリセット' : 'パスワードをリセット'}</button>`;
+      return `<div class="cm-acrow">
+        <div class="cm-acwho">${icon}<div><div class="cm-acid">ID：${esc(a.id)}　<span>${esc(ROLE[a.role] || a.role)}</span></div>
+          ${a.mustChange ? '<span class="cm-st warn">仮のパスワードのまま</span>' : '<span class="cm-st ok">本人のパスワード</span>'}</div></div>
+        <label class="cm-acname"><span>名前</span><input class="np-input" data-acname="${esc(a.id)}" value="${esc(a.name)}" maxlength="40"></label>
+        <div class="np-actions"><button type="button" class="btn line" data-acsave="${esc(a.id)}">名前を保存</button>${reset}</div>
+        ${temp}
+      </div>`;
+    };
+    return `<article class="np-card cm-set cm-accounts">
+      <div><h2 class="cm-h2" style="margin:0">アカウントの管理</h2>
+      <p class="np-note">名前を変えたり、パスワードを忘れた人のパスワードをリセットしたりします。リセットすると、その人はすべての端末からログアウトし、仮のパスワードでログインしたあと、自分のパスワードを決めます。</p></div>
+      ${list.map(row).join('')}
+      <p class="np-note">ケアマネジャーが自分のパスワードを忘れたとき：サーバーのパソコンで <b>reset-password.bat</b> をダブルクリックします（そのパソコンは Windows のパスワードで鍵をかけておきます）。</p>
+    </article>`;
+  }
+  async function rootJson(path, opts = {}) {
+    const res = await fetch('/api/' + path, {
+      method: opts.method || 'GET',
+      cache: 'no-store',
+      headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'エラーが起きました');
+    return data;
+  }
+  // 仮のパスワード：6けたの数字（0 から始まらない）
+  function makeTemp() {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return String(100000 + (a[0] % 900000));
+  }
+
   // ---------- 削除記録（ユニットで消された記録。ケアマネジャーは見るだけ） ----------
   function deletedView() {
     const s = state.deleted;
@@ -530,12 +582,13 @@
     $('#cm-fbadge').hidden = !state.fbNew;
     $('#cm-fbadge').textContent = state.fbNew || '';
     if (fbTab) return;
-    $('#cm-main').innerHTML = state.tab === 'reports' ? reportsView() : state.tab === 'archive' ? archiveView() : state.tab === 'settings' ? settingsView() : state.tab === 'deleted' ? deletedView() : moveView();
+    $('#cm-main').innerHTML = state.tab === 'reports' ? reportsView() : state.tab === 'archive' ? archiveView() : state.tab === 'settings' ? settingsView() : state.tab === 'deleted' ? deletedView() : state.tab === 'accounts' ? accountsView() : moveView();
   }
   async function load() {
     try {
       const [reports, archive, residents, settings, deleted] = await Promise.all([api('reports'), api('archive'), api('residents'), api('settings'), api('deleted')]);
       Object.assign(state, { reports, archive, residents, settings, deleted });
+      state.accounts = await rootJson('accounts').catch(() => state.accounts);
       // ご意見ボックスで、まだ「受付」のままの数（タブの赤い数字）
       try {
         state.fbNew = (await (await fetch('/api/feedback', { cache: 'no-store' })).json()).newCount || 0;
@@ -635,6 +688,34 @@
       state.pairsDraft = null;
       state.pairPick = '';
       return render();
+    }
+    if (el.dataset.tempclose) {
+      state.tempPw = null;
+      return render();
+    }
+    if (el.dataset.acsave) {
+      const id = el.dataset.acsave;
+      const input = document.querySelector(`[data-acname="${CSS.escape(id)}"]`);
+      try {
+        await rootJson('accounts/' + encodeURIComponent(id), { method: 'PUT', body: { name: input.value } });
+        toast('名前を保存しました');
+      } catch (err) {
+        toast(err.message);
+      }
+      return load();
+    }
+    if (el.dataset.acreset) {
+      const id = el.dataset.acreset;
+      if (!armed('reset:' + id)) return;
+      const pw = makeTemp();
+      try {
+        await rootJson('accounts/' + encodeURIComponent(id), { method: 'PUT', body: { password: pw } });
+        state.tempPw = { id, pw };
+        toast('パスワードをリセットしました');
+      } catch (err) {
+        toast(err.message);
+      }
+      return load();
     }
     if (el.id === 'cm-pairs-save') {
       if (!armed('pairs')) return;
@@ -808,6 +889,6 @@
   load();
   setInterval(() => {
     const typing = document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName);
-    if (!typing && !state.sheet && !state.person && !state.mv.id && !state.pairPick && !state.armed && state.yearsInput == null && !state.pairsDraft && state.tab !== 'feedback') load();
+    if (!typing && !state.sheet && !state.person && !state.mv.id && !state.pairPick && !state.armed && state.yearsInput == null && !state.pairsDraft && state.tab !== 'feedback' && !state.tempPw) load();
   }, 30000);
 })();

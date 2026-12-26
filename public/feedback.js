@@ -398,6 +398,85 @@
     }
   }
 
+  // ---------- 印刷（リーダー会議の資料） ----------
+  // ・今しぼりこんで出ている一覧を、そのまま A4 の紙にする（非表示の投稿は入れない）
+  // ・1つずつ、中身・賛成と反対の数・状態・話し合い（コメントと状態の知らせ）をのせる
+  async function printList() {
+    const list = shown().filter((i) => !i.hidden);
+    if (!list.length) return toast(t('fb.printNone'));
+    const w = window.open('', '_blank');
+    if (!w) return toast(t('fb.printBlocked'));
+    w.document.write(`<p style="font:16px sans-serif;padding:20px">${esc(t('fb.loading'))}</p>`);
+    let details = [];
+    try {
+      details = await Promise.all(list.map((i) => rootApi('feedback/' + encodeURIComponent(i.id))));
+    } catch (e) {
+      w.close();
+      return toast(e.message);
+    }
+    const now = new Date();
+    const z = (n) => String(n).padStart(2, '0');
+    const day = (iso) => {
+      const d = new Date(iso);
+      return `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+    };
+    const who = (f) => (f.role === 'unit' ? f.name : f.role === 'nurse' ? t('fb.fromNurse') : t('fb.fromCare'));
+    const filt = [view.status ? t('fb.st.' + view.status) : '', view.kind ? t('fb.k.' + view.kind) : '', view.q ? `「${view.q}」` : ''].filter(Boolean).join('・') || t('fb.all');
+    const counts = STATUSES.map((st) => [st, list.filter((i) => i.status === st).length]).filter(([, n]) => n);
+    const item = (d, n) => {
+      const thread = d.thread.filter((c) => !c.hidden);
+      return `<section class="it">
+        <div class="ih"><span class="no">${n}</span><span class="tag">${esc(KIND_IC[d.kind] || '')} ${esc(t('fb.k.' + d.kind))}</span><span class="st">${esc(t('fb.st.' + d.status))}</span><h2>${esc(d.title)}</h2></div>
+        <div class="meta">${esc(who(d.from))}　${esc(day(d.createdAt))}　${esc(t('fb.agree'))} <b>${d.up}</b>　${esc(t('fb.disagree'))} <b>${d.down}</b>　${esc(t('fb.comments'))} <b>${d.comments}</b></div>
+        ${d.body ? `<p class="body">${esc(d.body)}</p>` : ''}
+        ${d.status === 'rejected' && d.statusReason ? `<p class="why">${esc(t('fb.st.rejected'))}：${esc(d.statusReason)}</p>` : ''}
+        ${thread.length ? `<ul class="th">${thread.map((c) => `<li${c.status ? ' class="sys"' : ''}><span>${esc(c.status ? t('fb.statusChanged', { st: t('fb.st.' + c.status) }) : who(c.from))}　${esc(day(c.at))}</span>${c.text ? `<div>${esc(c.text)}</div>` : ''}</li>`).join('')}</ul>` : ''}
+        <div class="memo">${esc(t('fb.printMemo'))}</div>
+      </section>`;
+    };
+    const html = `<!doctype html><html lang="${esc(document.documentElement.lang || 'ja')}"><head><meta charset="utf-8"><title>${esc(t('fb.printTitle'))}</title>
+<style>
+@font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 400; src: url(/fonts/biz-udpgothic-jp-400.woff2) format("woff2"); }
+@font-face { font-family: "BIZ UDPGothic Kaigo"; font-weight: 700; src: url(/fonts/biz-udpgothic-jp-700.woff2) format("woff2"); }
+@page { size: A4; margin: 14mm 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #1b2430; font: 11pt/1.55 "BIZ UDPGothic Kaigo", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif; background: #eef1f5; }
+.bar { position: sticky; top: 0; display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px; background: #fff; border-bottom: 1px solid #d8dee6; }
+.bar button { font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 10px; border: 1px solid #c4ccd7; background: #fff; cursor: pointer; }
+.bar button.go { background: #0e6655; border-color: #0e6655; color: #fff; }
+.paper { max-width: 186mm; margin: 16px auto; background: #fff; padding: 12mm; }
+h1 { margin: 0; font-size: 18pt; }
+.sub { color: #556070; margin: 2px 0 8px; }
+.sum { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 0 10px; border-bottom: 2px solid #1b2430; margin-bottom: 8px; }
+.it { break-inside: avoid; padding: 8px 0 10px; border-bottom: 1px solid #d8dee6; }
+.ih { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ih h2 { margin: 0; font-size: 13pt; flex: 1 1 60%; }
+.no { font-weight: 700; color: #1f5fd1; }
+.tag, .st { font-size: 9.5pt; font-weight: 700; padding: 0 8px; border: 1px solid #c4ccd7; border-radius: 6px; }
+.st { background: #f4f6f9; }
+.meta { color: #556070; font-size: 9.5pt; margin-top: 2px; }
+.body { margin: 4px 0 0; white-space: pre-wrap; }
+.why { margin: 4px 0 0; color: #b3261e; font-weight: 700; }
+.th { list-style: none; margin: 6px 0 0; padding: 0 0 0 12px; border-left: 3px solid #d8dee6; font-size: 10pt; }
+.th li { margin: 3px 0; }
+.th li span { color: #556070; font-size: 9pt; }
+.th li.sys span { color: #0e6655; font-weight: 700; }
+.th li div { white-space: pre-wrap; }
+.memo { margin-top: 6px; height: 13mm; border: 1px dashed #b5beca; border-radius: 6px; padding: 2px 8px; color: #8a94a3; font-size: 9pt; }
+@media print { body { background: #fff; } .bar { display: none; } .paper { margin: 0; padding: 0; max-width: none; } }
+</style></head><body>
+<div class="bar"><button type="button" class="go" onclick="window.print()">${esc(t('fb.printDo'))}</button><button type="button" onclick="window.close()">${esc(t('fb.close'))}</button></div>
+<div class="paper">
+<h1>${esc(t('fb.printTitle'))}</h1>
+<p class="sub">${esc(t('fb.printSub', { date: day(now.toISOString()), filter: filt, n: list.length }))}</p>
+<div class="sum">${counts.map(([st, n]) => `<span>${esc(t('fb.st.' + st))} <b>${n}</b></span>`).join('')}</div>
+${details.map((d, i) => item(d, i + 1)).join('')}
+</div></body></html>`;
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  }
+
   // ---------- 押したときの動き ----------
   document.addEventListener('click', async (e) => {
     const v = e.target.closest('[data-vote]');
@@ -405,6 +484,7 @@
       e.stopPropagation();
       return doVote(v);
     }
+    if (e.target.closest('#fb-print')) return printList();
     if (e.target.closest('[data-new]') || e.target.closest('#fb-new')) return openWrite();
     const st = e.target.closest('[data-status]');
     if (st) {

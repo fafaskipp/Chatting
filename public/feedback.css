@@ -202,3 +202,5 @@
   .fb-stat span { font-size: .72rem; }
 }
 @media (prefers-reduced-motion: reduce) { .fb *, .fb *::before { animation: none !important; transition: none !important; } }
+
+.fb-print { white-space: nowrap; }

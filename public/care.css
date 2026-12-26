@@ -143,3 +143,17 @@
   .cm-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cm-subtabs button { font-size: 14px; }
 }
+
+/* アカウントの管理 */
+.cm-accounts { gap: 12px; }
+.cm-acrow { display: grid; grid-template-columns: minmax(220px, 1.1fr) minmax(180px, 1fr) auto; gap: 10px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.cm-acwho { display: flex; gap: 12px; align-items: center; }
+.cm-acid { font-weight: 700; }
+.cm-acid span { font-weight: 400; color: var(--muted); }
+.cm-acic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--green); font-weight: 700; flex: none; }
+.cm-acname { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muted); }
+.cm-acrow .np-actions { margin: 0; flex-wrap: wrap; justify-content: flex-end; }
+.cm-temp { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 14px; border-radius: 10px; background: #fff6d6; border: 2px solid #e0a800; }
+.cm-temp b { font-size: 1.6rem; letter-spacing: .12em; }
+.cm-temp span { font-size: .9rem; color: var(--ink); }
+@media (max-width: 760px) { .cm-acrow { grid-template-columns: 1fr; } .cm-acrow .np-actions { justify-content: flex-start; } }

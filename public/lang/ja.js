@@ -482,6 +482,13 @@
   "man.care": "ケアマネジャー",
   "err.manualRole": "このマニュアルは開けません",
   // ご意見ボックス
+  "fb.print": "🖨 印刷",
+  "fb.printTitle": "ご意見ボックス 一覧（リーダー会議用）",
+  "fb.printSub": "{date} 現在・{filter}・{n}件",
+  "fb.printDo": "🖨 印刷する",
+  "fb.printNone": "印刷するご意見がありません",
+  "fb.printBlocked": "新しい画面を開けませんでした。ポップアップを許可してください",
+  "fb.printMemo": "会議メモ",
   "tour.h.fb": "💬 ご意見ボックス：アプリの困りごと・希望・要望を書いたり、ほかのユニットの意見に 👍 / 👎 やコメントをしたりできます。",
   "home.fbName": "ご意見ボックス",
   "home.fbSub": "困りごと・希望・要望",

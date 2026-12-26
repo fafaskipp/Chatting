@@ -467,6 +467,13 @@
   "man.care": "Care manager",
   "err.manualRole": "This manual is not available for this account",
   // ご意見ボックス
+  "fb.print": "🖨 Print",
+  "fb.printTitle": "Suggestion box list (for leader meetings)",
+  "fb.printSub": "As of {date} · {filter} · {n} items",
+  "fb.printDo": "🖨 Print",
+  "fb.printNone": "Nothing to print",
+  "fb.printBlocked": "Could not open a new window. Allow pop-ups",
+  "fb.printMemo": "Meeting notes",
   "tour.h.fb": "💬 Suggestion box: write problems, hopes and wishes about the app, or give 👍 / 👎 and comments on other units' ideas.",
   "home.fbName": "Suggestion box",
   "home.fbSub": "Problems, hopes, wishes",
