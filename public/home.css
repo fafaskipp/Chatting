@@ -138,3 +138,11 @@ h1[data-qr] { display: inline-block; padding: 2px 12px; border: 2px dashed trans
 /* 夜勤のペアではないユニット（ユニットのアカウントでは開けない） */
 .unit.locked { opacity: .45; filter: grayscale(.7); cursor: not-allowed; box-shadow: none; }
 .unit.locked:hover { transform: none; box-shadow: none; }
+
+/* マニュアル：画面のいちばん下の小さいリンク */
+.manual-foot { margin: 24px 0 8px; text-align: center; font-size: .95rem; }
+.manual-foot a { display: inline-block; padding: 8px 16px; border-radius: 999px; color: #3d4653; text-decoration: none; border: 1.5px solid #cfd4db; background: #fff; font-weight: 700; }
+
+/* 📖 マニュアルのタイル（ユニットの一覧のいちばん最後） */
+.unit.manual-tile { --c: #78909c; }
+.manual-ic { font-size: 3rem; line-height: 1; margin: 6px 0 4px; }

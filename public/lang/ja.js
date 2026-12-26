@@ -361,6 +361,7 @@
   'home.viewOnly': '見るだけ',
   'home.pair': "夜勤のペア",
   'home.locked': "見られません",
+  'home.manualSub': "Manual book・使い方の本",
   'home.who': 'ログイン中：{name}',
   'auth.addOnly': '👀 {unit} を見ています。ここでは記録を書きたすことと、自分が書いた記録を直すことができます（書いた人は「{me}」になります）',
   'inbox.title': '🔔 ほかの人からの新しい記録（{n}件）',

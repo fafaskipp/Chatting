@@ -263,3 +263,7 @@
   .np-top h1, .np-topact { flex: initial; }
   .np-top h1 { flex: 1 1 auto; }
 }
+
+/* マニュアル：画面のいちばん下の小さいリンク */
+.manual-foot { margin: 24px 0 8px; text-align: center; font-size: .95rem; }
+.manual-foot a { display: inline-block; padding: 8px 16px; border-radius: 999px; color: #3d4653; text-decoration: none; border: 1.5px solid #cfd4db; background: #fff; font-weight: 700; }

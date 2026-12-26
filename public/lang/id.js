@@ -347,6 +347,7 @@
   'home.viewOnly': 'Hanya lihat',
   'home.pair': "Pasangan shift malam",
   'home.locked': "Tidak bisa dibuka",
+  'home.manualSub': "Manual book · buku petunjuk",
   'home.who': 'Masuk sebagai: {name}',
   'auth.addOnly': '👀 Melihat {unit}. Di sini Anda bisa menambah catatan dan mengubah catatan yang Anda tulis sendiri (penulis otomatis: "{me}")',
   'inbox.title': '🔔 Catatan baru dari pihak lain ({n})',

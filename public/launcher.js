@@ -81,7 +81,10 @@ function render() {
         ${fruitSvg(u)}<span class="name">${esc(u.name)}</span>${role}
         <span class="stat">${u.today ? esc(t('launcher.today', { n: u.today })) : ''}${u.important ? `<span class="badge">⭐ ${u.important}</span>` : ''}</span></a>`;
     })
-    .join('');
+    .join('') +
+    // いちばん最後に「📖 マニュアル」のタイル（ユニットと同じ形。押すと別のタブで開く）
+    `<a class="unit manual-tile" href="/manual" target="_blank" rel="noopener">
+        <span class="manual-ic" aria-hidden="true">📖</span><span class="name">${th('btn.manualShort')}</span><span class="role">${th('home.manualSub')}</span></a>`;
   // 看護のページ（全ユニットの処置・排便）への入り口
   $('#nurse-link').innerHTML = me.role === 'nurse'
     ? `<a class="nurse-go" href="nurse.html"><span class="emoji" aria-hidden="true">🩺</span><span><b>${th('nurse.titlePlain')}</b><small>${th('nurse.homeLead')}</small></span><span aria-hidden="true">›</span></a>`
