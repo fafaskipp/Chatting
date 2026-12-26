@@ -19,7 +19,8 @@ function dayLabel(ymd, i) {
 
 function weekHtml() {
   const items = unitFilter ? week.items.filter((n) => n.unit === unitFilter) : week.items;
-  const inc = items.filter((n) => n.incident).length;
+  const hiyari = items.filter((n) => n.incidentKind === 'hiyari').length;
+  const jiko = items.filter((n) => n.incidentKind === 'jiko').length;
   const chips = [{ id: '', name: t('home.allUnits') }, ...units].map(
     (u) => `<button type="button" class="ufilter ${unitFilter === u.id ? 'on' : ''}" data-ufilter="${esc(u.id)}" style="${u.color ? `--c:${esc(u.color)}` : ''}">${esc(u.name)}</button>`
   );
@@ -34,7 +35,7 @@ function weekHtml() {
                 .map(
                   (n) => `<a class="today-item ${n.incident ? 'inc' : ''}" href="u/${encodeURIComponent(n.unit)}/" style="--c:${esc(n.color)}">
                   <span class="u">${esc(n.unitName)}</span>
-                  <span class="meta">${n.time ? '🕒 ' + esc(n.time) + '　' : ''}${n.incident ? '⚠️ ' : ''}${n.important ? '⭐ ' : ''}${esc(I18N.catLabel(n.category))}${n.patient ? '　👤 ' + th('patient.person', { name: n.patient }) : ''}</span>
+                  <span class="meta">${n.time ? '🕒 ' + esc(n.time) + '　' : ''}${n.incidentKind === 'jiko' ? '🚨 ' : n.incident ? '⚠️ ' : ''}${n.important ? '⭐ ' : ''}${esc(I18N.catLabel(n.category))}${n.patient ? '　👤 ' + th('patient.person', { name: n.patient }) : ''}</span>
                   <span class="txt">${esc(trText(n))}${n.author ? `<small>${th('note.author', { name: n.author })}</small>` : ''}</span></a>`
                 )
                 .join('')
@@ -44,7 +45,7 @@ function weekHtml() {
     })
     .join('');
   return `<div class="card week"><h2>${th('home.weekTitle')}</h2>
-    <p class="lead">${th('home.weekLead', { n: items.length, inc })}</p>
+    <p class="lead">${th('home.weekLead', { n: items.length, hiyari, jiko })}</p>
     <div class="ufilters">${chips.join('')}</div>${days}</div>`;
 }
 

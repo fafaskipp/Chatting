@@ -11,6 +11,8 @@ const CATEGORY_COLORS = {
   '服薬・薬': '#6a1b9a',
   '体調': '#c62828',
   '睡眠': '#283593',
+  'ヒヤリハット': '#e65100',
+  '事故': '#b71c1c',
   'ヒヤリ・事故': '#b71c1c',
   'レク・活動': '#2e7d32',
   '家族連絡': '#ad1457',
@@ -711,7 +713,8 @@ async function loadMonthEvents() {
         <div class="area-head">
           <h3>${g.id === 'none' ? th('report.sharedTitle') : th('report.personTitle', { name: g.name })}</h3>
           <div class="chips">
-            ${countChip('⚠️', 'chip.incident', g.incidents.length, 'chip-inc')}
+            ${countChip('⚠️', 'chip.hiyari', g.hiyari || 0, 'chip-inc')}
+            ${countChip('🚨', 'chip.jiko', g.jiko || 0, 'chip-inc')}
             ${countChip('⭐', 'chip.important', g.important.length, 'chip-imp')}
             <span class="chip chip-zero">${th('chip.records', { n: g.notes.length })}</span>
           </div>
@@ -760,7 +763,8 @@ async function loadSummary() {
   const s = await api(`summary?month=${state.month}&patientId=${encodeURIComponent(patSel.value)}`);
   let html = `<div class="stats">
       <div class="stat"><div class="num">${s.total}</div><div class="lab">${th('stat.total')}</div></div>
-      <div class="stat"><div class="num">${s.incidentCount}</div><div class="lab">${th('stat.incident')}</div></div>
+      <div class="stat"><div class="num">${s.hiyariCount || 0}</div><div class="lab">${th('stat.hiyari')}</div></div>
+      <div class="stat"><div class="num">${s.jikoCount || 0}</div><div class="lab">${th('stat.jiko')}</div></div>
       <div class="stat"><div class="num">${s.importantCount}</div><div class="lab">${th('stat.important')}</div></div>
       <div class="stat"><div class="num">${s.categories[0] ? esc(catLabel(s.categories[0][0])) : '－'}</div><div class="lab">${th('stat.topCategory')}</div></div>
     </div>`;

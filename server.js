@@ -472,7 +472,7 @@ function overview(me) {
       const incident = u.store.isIncident(n);
       if (!n.important && !incident) continue;
       const p = n.patientId && u.store.db.patients.find((x) => x.id === n.patientId);
-      out.push({ unit: u.id, unitName: name, color: u.cfg.color, id: n.id, date: n.date, time: n.time, category: n.category, important: n.important, incident, patient: p ? p.name : '', author: n.author, text: n.text, tr: n.tr });
+      out.push({ unit: u.id, unitName: name, color: u.cfg.color, id: n.id, date: n.date, time: n.time, category: n.category, important: n.important, incident, incidentKind: u.store.incidentKind(n), patient: p ? p.name : '', author: n.author, text: n.text, tr: n.tr });
     }
   }
   // 新しい日が上。同じ日の中は、新しい時刻が上

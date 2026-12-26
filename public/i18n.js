@@ -17,7 +17,7 @@
   // （そうしないと、言語がちがう人どうしで「ヒヤリ・事故」などを数えられなくなるため）
   const CATS = {
     '食事': 'meal', '水分': 'water', '排泄': 'toilet', '入浴': 'bath', '服薬・薬': 'med', '体調': 'health', '睡眠': 'sleep',
-    'ヒヤリ・事故': 'incident', 'レク・活動': 'activity', '家族連絡': 'family', 'その他': 'other', '受診': 'visit',
+    'ヒヤリハット': 'hiyari', '事故': 'accident', 'ヒヤリ・事故': 'incident', 'レク・活動': 'activity', '家族連絡': 'family', 'その他': 'other', '受診': 'visit',
   };
 
   const supported = (code) => LANGS.some((l) => l.code === code);

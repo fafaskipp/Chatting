@@ -122,7 +122,7 @@
     return [cur, cur - 1, cur - 2, cur - 3].map(String);
   }
   const tot = (t) =>
-    t ? `利用者 ${t.residents ?? '—'}名・記録 ${t.notes}件・重要 ${t.important}・ヒヤリ・事故 ${t.incidents}・受診 ${t.visits}・写真 ${t.photos}・退所 ${t.discharged}` : '';
+    t ? `利用者 ${t.residents ?? '—'}名・記録 ${t.notes}件・重要 ${t.important}・${t.hiyari !== undefined ? `ヒヤリハット ${t.hiyari}・事故 ${t.jiko}` : `ヒヤリ・事故 ${t.incidents}`}・受診 ${t.visits}・写真 ${t.photos}・退所 ${t.discharged}` : '';
   function reportBox(r, main) {
     const label = r.kind === 'month' ? jaMonth(r.period) : `${r.period}年度（${r.period}年4月〜${Number(r.period) + 1}年3月）`;
     const st =
