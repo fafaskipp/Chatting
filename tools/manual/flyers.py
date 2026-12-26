@@ -97,16 +97,14 @@ h2 .no {{ width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #1f5fd1; 
 .how ol {{ margin: 0; padding-left: 5mm; }}
 .more {{ display: flex; gap: 4mm; align-items: center; background: #eef3fc; border-left: 4px solid #1f5fd1; border-radius: 2mm; padding: 1.6mm 4mm; font-size: 10pt; line-height: 1.45; }}
 .more .big {{ font-size: 22pt; line-height: 1; }}
-.hero {{ border: 2px solid #1f5fd1; border-radius: 3mm; padding: 2.2mm 4.5mm 2.6mm; background: #f5f8fe; }}
-.hero .kick {{ display: inline-block; font-size: 9pt; font-weight: 700; color: #fff; background: #c62828; border-radius: 1.5mm; padding: .3mm 2mm; letter-spacing: .05em; }}
-.hero h2 {{ font-size: 16pt; margin: 1mm 0 .6mm; display: block; }}
-.hero .lead {{ font-size: 10.5pt; line-height: 1.45; margin: 0 0 1.2mm; }}
-.hero .pts {{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2mm; margin-bottom: 1.4mm; }}
-.hero .pt {{ background: #fff; border: 1px solid #d3ddf0; border-radius: 2.5mm; padding: 1mm 2.4mm; font-size: 9.5pt; line-height: 1.38; }}
-.hero .pt b {{ display: block; font-size: 11pt; margin-bottom: .4mm; }}
-.flow {{ display: flex; align-items: stretch; gap: 1.2mm; font-size: 9.5pt; line-height: 1.35; }}
-.flow .st {{ flex: 1; background: #fff; border: 1px solid #d3ddf0; border-radius: 2mm; padding: 1mm 1.8mm; }}
-.flow .st b {{ display: block; color: #1f5fd1; font-size: 10pt; }}
+.hero {{ border: 1.5px solid #1f5fd1; border-radius: 2.5mm; padding: 1.4mm 4mm 1.8mm; background: #f5f8fe; }}
+.hero .kick {{ display: inline-block; font-size: 8.5pt; font-weight: 700; color: #fff; background: #c62828; border-radius: 1.5mm; padding: .2mm 1.8mm; }}
+.hero h2 {{ font-size: 13.5pt; margin: 0 0 .4mm; gap: 2.5mm; }}
+.hero .lead {{ font-size: 10pt; line-height: 1.42; margin: 0 0 .4mm; }}
+.hero .pts {{ margin: 0 0 1.2mm; padding-left: 4.5mm; font-size: 9.5pt; line-height: 1.42; }}
+.flow {{ display: flex; align-items: stretch; gap: 1.2mm; font-size: 9pt; line-height: 1.3; }}
+.flow .st {{ flex: 1; background: #fff; border: 1px solid #d3ddf0; border-radius: 2mm; padding: .6mm 1.8mm; }}
+.flow .st b {{ display: block; color: #1f5fd1; font-size: 9.5pt; }}
 .flow .ar {{ align-self: center; color: #1f5fd1; font-weight: 700; }}
 footer {{ display: flex; justify-content: space-between; font-size: 8.5pt; color: #556070; border-top: 1px solid #d8dee6; padding-top: 1.5mm; }}
 @media screen {{ .page {{ margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.15); }} }}
@@ -134,9 +132,8 @@ FLOW = [('① 書く', '困りごと・希望'), ('② みんなで', '👍 👎
 
 def hero(lead, pts):
     flow = '<span class="ar">›</span>'.join(f'<div class="st"><b>{a}</b>{b}</div>' for a, b in FLOW)
-    return f'''<section class="hero"><span class="kick">いちばん大事なお知らせ</span>
-  <h2>💬 ご意見ボックス ができました</h2><p class="lead">{lead}</p>
-  <div class="pts">{''.join(f'<div class="pt"><b>{a}</b>{b}</div>' for a, b in pts)}</div>
+    return f'''<section class="hero"><h2><span class="kick">いちばん大事</span>💬 ご意見ボックス ができました</h2><p class="lead">{lead}</p>
+  <ul class="pts">{''.join(f'<li><b>{a}</b>：{b}</li>' for a, b in pts)}</ul>
   <div class="flow">{flow}</div></section>'''
 
 
@@ -148,7 +145,7 @@ def page(who, sub, hero_html, news, menu_title, menu_rows, shot, rules, hows=())
   <section><h2><span class="no">2</span>{menu_title}</h2>{menu(menu_rows)}</section>
   <section><h2><span class="no">3</span>よく使う手順</h2><div class="hows">{''.join(steps(*h) for h in hows)}</div></section>
   <div class="rules"><b class="h">大事なこと</b><ul>{''.join(f'<li>{r}</li>' for r in rules)}</ul></div>
-  <div class="more"><span class="big">📖</span><div><b>わからないときは</b>：ホームのいちばん下の「📖 マニュアル」（写真つき・印刷もできます）か、画面の上の「❓ 使い方」（光るボタンを押してためせます。記録は残りません）を見てください。</div></div>
+  <section class="help"><h2><span class="no">4</span>わからないときは</h2><div class="new">{card(*MANUAL)}{card(*GUIDE)}</div></section>
   <footer style="margin-top:auto"><span>介護日記（8ユニット版）　{who}</span><span>{DATE}</span></footer>
 </div>'''
     return f'<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>アップデートのお知らせ {who}</title><style>{CSS}</style></head><body>{furi(body)}</body></html>'
@@ -164,7 +161,7 @@ LOGIN = ('全員', 'はじめてのログイン', 'はじめのパスワード�
 FB = ('全員', '💬 ご意見ボックス', 'アプリの困りごと・希望・要望を書けます。書いた人の名前は出ず、ユニットの名前だけ出ます。')
 SPLIT = ('全員', 'ヒヤリハットと事故', '2つのボタンが別々になりました。数も別々に出ます。')
 
-STAFF_LEAD = 'このアプリは、みなさんの声で よくしていきます。8つのユニット すべての声を 聞かせてください。「ここが使いにくい」「こんな機能がほしい」を、ぜひ書いてください。'
+STAFF_LEAD = 'このアプリは、みなさんの声で よくしていきます。8つのユニット すべての声を 聞かせてください。'
 STAFF_PTS = [
     ('名前は出ません', '出るのは ユニットの名前だけ。安心して書けます。'),
     ('どのユニットの声も大事', '👍 の数は参考です。1つのユニットの声でも、大事な意見は 会議で話し合います。'),
