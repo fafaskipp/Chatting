@@ -37,6 +37,16 @@ Internet hanya dibutuhkan di **Langkah 1 dan 2** (download). Setelah itu aplikas
 4. Di akhir akan tampil **alamat IP** komputer, misalnya `192.168.1.10`. **Catat alamat ini.**
 5. Tekan tombol apa saja untuk menutup.
 
+## Langkah 3b — Kunci komputer server dengan password Windows (wajib)
+
+Siapa pun yang bisa memakai komputer server bisa mereset password care manager dengan `reset-password.bat`. Karena itu:
+
+1. Settings → Accounts → Sign-in options → pasang **password Windows** untuk akun komputer ini.
+2. Atur layar terkunci otomatis: Settings → Personalization → Lock screen → Screen saver → centang **On resume, display logon screen** (misalnya setelah 10 menit).
+3. Password Windows hanya diketahui penanggung jawab resmi dan petugas cadangan. Jangan ditulis di kertas yang ditempel di dekat komputer.
+
+Server tetap berjalan walaupun layar terkunci.
+
 ## Langkah 4 — Jalankan
 
 1. Klik dua kali shortcut **Kaigo Nikki** di Desktop (atau `start.bat`).
@@ -53,7 +63,7 @@ Internet hanya dibutuhkan di **Langkah 1 dan 2** (download). Setelah itu aplikas
    - **iPad/iPhone (Safari):** tombol Share → **Add to Home Screen** (ホーム画面に追加).
    - **Android (Chrome):** menu ⋮ → **Add to Home screen**.
 
-Alamat yang sama juga tertulis di aplikasi: tab **⚙️ 管理** → paling bawah.
+Alamat yang sama juga tertulis di jendela hitam server. Di halaman home aplikasi, tombol 📱 di sebelah judul menampilkan QR code alamat ini untuk dipindai dengan kamera HP.
 
 ### Langkah 5b — Buat ikon 「📒 介護日記」 untuk staf (sekali per perangkat)
 Supaya staf langsung masuk ke unitnya, buat ikon yang mengarah ke alamat **unit masing-masing** (`/u/<id>/`, lihat `units.json`):
@@ -63,8 +73,10 @@ Supaya staf langsung masuk ke unitnya, buat ikon yang mengarah ke alamat **unit 
 
 ## Langkah 6 — Mulai dipakai
 
-1. Tab **⚙️ 管理** → daftarkan pasien dengan「＋ ここに登録する」.
-2. Tekan **＋ 記録を書く** untuk menulis catatan pertama.
+1. Login pertama setiap akun memakai password awal (sama dengan ID-nya, misalnya `kaki`). Aplikasi langsung meminta membuat **password baru**, dan halaman lain tidak bisa dibuka sebelum password diganti.
+2. Tab **⚙️ 管理** → daftarkan pasien dengan「＋ ここに登録する」.
+3. Tekan **＋ 記録を書く** untuk menulis catatan pertama.
+4. Pasangan unit shift malam diatur care manager di halaman care manager → **設定**.
 
 ---
 
@@ -79,12 +91,24 @@ Supaya staf langsung masuk ke unitnya, buat ikon yang mengarah ke alamat **unit 
 | Muncul "Port 3000 sudah dipakai" | Server sudah berjalan (misalnya otomatis saat Windows menyala). Cukup buka `http://localhost:3000`. |
 | Muncul pesan error di jendela hitam | Pastikan `start.bat` berada di folder yang sama dengan `server.js` dan folder `public` (Langkah 2 no. 4–5). Kalau masih error, foto layar jendela hitam dan kirimkan. |
 
+## Kalau lupa password
+
+| Siapa yang lupa | Caranya |
+|---|---|
+| Akun unit atau perawat | Care manager membuka halaman care manager → tab **アカウント** → **パスワードをリセット** (tekan 2 kali). Password sementara 6 angka muncul di layar dan diberitahukan langsung ke orangnya. Saat login berikutnya, orang itu wajib membuat password baru. |
+| Care manager | Di komputer server, klik dua kali **`C:\KaigoNikki\reset-password.bat`** → ketik `care` → Enter → ketik `y` → Enter. Password sementara 6 angka muncul di layar. Login dengan angka itu, lalu buat password baru. Server tidak perlu dimatikan. |
+
+Langkah ini juga tertulis di lembar darurat (`docs\kinkyu-ja.pdf`) yang ditempel di dekat komputer server.
+
 ## Backup data
 
 Semua data ada di folder **`C:\KaigoNikki\data`**, dalam bentuk database SQLite:
 - `data\units\<unit>\kaigo.db`: catatan, pasien, dan agenda tiap unit, ditambah folder `uploads` untuk foto/video
 - `data\nurse\kaigo.db`: halaman perawat
 - `data\system.db`: akun login
+- `data\archive\kaigo.db`: catatan penghuni yang sudah 退所 (dipegang care manager)
+- `data\reports\reports.db`: laporan bulanan dan tahunan
+- `data\feedback\feedback.db`: kotak saran
 
 Untuk backup atau pindah komputer, **tutup jendela hitam server dulu**, lalu **salin seluruh folder `data`** ke flashdisk. Aplikasi juga membuat salinan harian otomatis (`kaigo-TANGGAL.db`) di folder `backups` masing-masing.
 
