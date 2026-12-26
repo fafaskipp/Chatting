@@ -13,7 +13,7 @@ https://github.com/fafaskipp/Chatting/archive/refs/heads/kaigo-multi-unit.zip
 
 | Komputer server | Pasang pertama kali | Update |
 |---|---|---|
-| Windows | [SETUP-WINDOWS.md](SETUP-WINDOWS.md) Langkah 1–4 (versi cetak: `docs/setup-windows-id.pdf`, dibuat dengan `python3 tools/manual/setup_pdf.py`) | download ZIP, lalu klik dua kali **`update.bat`**. Kalau ada masalah: **`rollback.bat`** ([penjelasan](SETUP-WINDOWS.md#update-ke-versi-baru)) |
+| Windows | [SETUP-WINDOWS.md](SETUP-WINDOWS.md) Langkah 1–4 (bahasa Jepang: [SETUP-WINDOWS-ja.md](SETUP-WINDOWS-ja.md); versi cetak: `docs/setup-windows-ja.pdf` dan `docs/setup-windows-id.pdf`, dibuat dengan `python3 tools/manual/setup_pdf.py`) | download ZIP, lalu klik dua kali **`update.bat`**. Kalau ada masalah: **`rollback.bat`** ([penjelasan](SETUP-WINDOWS.md#update-ke-versi-baru)) |
 | Linux | [SETUP-LINUX.md](SETUP-LINUX.md) Langkah 1–3 | [perintah update](SETUP-LINUX.md#update-ke-versi-baru) |
 | Raspberry Pi | [SETUP-RASPBERRY-PI.md](SETUP-RASPBERRY-PI.md) Langkah 1–5 | [perintah update](SETUP-RASPBERRY-PI.md#update-ke-versi-baru) |
 

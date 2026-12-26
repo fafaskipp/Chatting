@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SETUP-WINDOWS.md（Windows への入れかた・アップデート）を、A4 の PDF にする — 開発用
-#   python3 tools/manual/setup_pdf.py   → docs/setup-windows-id.pdf
+#   python3 tools/manual/setup_pdf.py      → docs/setup-windows-ja.pdf（日本語）と docs/setup-windows-id.pdf（インドネシア語）
 # 見た目は説明書と同じ：白い紙・黒い字・青1色（BIZ UDPゴシック）。ページ番号は下に入る
 import asyncio
 import datetime
@@ -10,8 +10,13 @@ from pathlib import Path
 import markdown
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / 'SETUP-WINDOWS.md'
-OUT = ROOT / 'docs' / 'setup-windows-id.pdf'
+import sys
+LANGS = {
+    'ja': dict(src=ROOT / 'SETUP-WINDOWS-ja.md', out=ROOT / 'docs' / 'setup-windows-ja.pdf', label='付録',
+               title='Windows への入れかたとアップデート'),
+    'id': dict(src=ROOT / 'SETUP-WINDOWS.md', out=ROOT / 'docs' / 'setup-windows-id.pdf', label='LAMPIRAN',
+               title='Panduan pemasangan dan update untuk Windows'),
+}
 FONTS = (ROOT / 'public' / 'fonts').as_uri()
 
 CSS = f'''
@@ -43,8 +48,9 @@ strong {{ font-weight: 700; }}
 '''
 
 
-def build_html():
-    md = SRC.read_text(encoding='utf-8')
+def build_html(lang):
+    L = LANGS[lang]
+    md = L['src'].read_text(encoding='utf-8')
     # GitHub と同じに見えるように直す：3つの空白で始まる入れ子のリストは4つに、文のすぐ下のリストの前には空行を入れる
     lines = []
     for line in md.split('\n'):
@@ -56,14 +62,16 @@ def build_html():
         lines.append(line)
     body = markdown.markdown('\n'.join(lines), extensions=['tables', 'sane_lists'])
     today = datetime.date.today()
-    head = f'<div class="meta"><span>LAMPIRAN</span><span>介護日記（8ユニット版）　per {today.day}/{today.month}/{today.year}</span></div>'
-    return f'<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Panduan pemasangan dan update untuk Windows</title><style>{CSS}</style></head><body>{head}{body}</body></html>'
+    date = f'{today.year}年{today.month}月{today.day}日' if lang == 'ja' else f'per {today.day}/{today.month}/{today.year}'
+    head = f'<div class="meta"><span>{L["label"]}</span><span>介護日記（8ユニット版）　{date}</span></div>'
+    return f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>{L["title"]}</title><style>{CSS}</style></head><body>{head}{body}</body></html>'
 
 
-async def main():
+async def make(lang):
+    L = LANGS[lang]
     from playwright.async_api import async_playwright
     tmp = ROOT / 'docs' / '.setup-windows-tmp.html'
-    tmp.write_text(build_html(), encoding='utf-8')
+    tmp.write_text(build_html(lang), encoding='utf-8')
     try:
         async with async_playwright() as pw:
             br = await pw.chromium.launch(executable_path='/usr/bin/google-chrome')
@@ -72,14 +80,15 @@ async def main():
             await p.evaluate('document.fonts.ready')
             await p.wait_for_timeout(600)
             await p.pdf(
-                path=str(OUT), format='A4', print_background=True, prefer_css_page_size=True,
+                path=str(L['out']), format='A4', print_background=True, prefer_css_page_size=True,
                 display_header_footer=True, header_template='<span></span>',
-                footer_template='<div style="width:100%;font-size:8pt;color:#556070;padding:0 15mm;display:flex;justify-content:space-between"><span>介護日記　Panduan pemasangan dan update untuk Windows</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
+                footer_template='<div style="width:100%;font-size:8pt;color:#556070;padding:0 15mm;display:flex;justify-content:space-between"><span>介護日記　' + L['title'] + '</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
             )
             await br.close()
     finally:
         tmp.unlink(missing_ok=True)
-    print('  PDF', OUT.name)
+    print('  PDF', L['out'].name)
 
 
-asyncio.run(main())
+for lang in (sys.argv[1:] or ['ja', 'id']):
+    asyncio.run(make(lang))
