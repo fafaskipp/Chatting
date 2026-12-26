@@ -355,6 +355,10 @@ async function handleCare(req, res, url, parts, me) {
     if (!archive.ownsNurseFile(f)) return sendJson(res, 404, { error: '見つかりません', code: 'notFound' });
     return serveFile(req, res, path.join(nurse.uploadDir, f), immutable);
   }
+  if (resource === 'reports' && id && action === 'view' && method === 'GET') {
+    res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+    return res.end(reports.viewHtml(id));
+  }
   if (resource === 'reports' && id && action === 'file' && method === 'GET') {
     const r = reports.file(id);
     return serveFile(req, res, r.path, { 'Cache-Control': 'no-store', 'Content-Disposition': `inline; filename="report${path.extname(r.path)}"; filename*=UTF-8''${encodeURIComponent(r.name)}` });

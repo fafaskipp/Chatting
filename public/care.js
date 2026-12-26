@@ -130,7 +130,7 @@
         <span class="np-when">${esc(r.createdAt)}（${r.trigger === 'auto' ? '自動' : esc(r.createdBy) + 'が作成'}）</span></div>
       ${r.total ? `<div class="cm-tot">${esc(tot(r.total))}</div>` : ''}
       ${r.error && r.status !== 'ok' ? `<div class="np-note">${r.status === 'html_only' ? 'PDFを作るブラウザ（Edge・Chrome）が見つからないため、HTMLで保存しました。開いてから印刷できます。' : esc(r.error)}</div>` : ''}
-      ${r.status !== 'error' ? `<div class="np-actions"><a class="btn" href="/api/care/reports/${r.id}/file" target="_blank" rel="noopener" data-open="${r.id}">📄 開く</a></div>` : ''}
+      ${r.status !== 'error' ? `<div class="np-actions"><a class="btn" href="/api/care/reports/${r.id}/view" target="_blank" rel="noopener" data-open="${r.id}">📄 開く（印刷）</a>${r.hasPdf ? `<a class="btn sub" href="/api/care/reports/${r.id}/file" target="_blank" rel="noopener" data-open="${r.id}">⬇ PDF</a>` : ''}</div>` : ''}
       ${r.readAt ? `<div class="np-by">既読：${esc(r.readAt)} ${esc(r.readBy)}</div>` : ''}
     </div>`;
   }
