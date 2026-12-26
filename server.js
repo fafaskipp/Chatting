@@ -525,7 +525,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // はじめのパスワードのままの人は、パスワードを変えるまで、ほかの画面・記録を開けない（サーバーで止める）
-    if (me.mustChange && !ALLOW_DEFAULT_PW && !isAsset && !['/account.html', '/api/me', '/api/me/password', '/api/logout'].includes(p)) {
+    if (me && me.mustChange && !ALLOW_DEFAULT_PW && !isAsset && !['/account.html', '/api/me', '/api/me/password', '/api/logout'].includes(p)) {
       if (isApi) return sendJson(res, 403, { error: '先にパスワードを変えてください', code: 'mustChange' });
       res.writeHead(302, { Location: '/account.html?first=1', 'Cache-Control': 'no-store' });
       return res.end();
@@ -587,7 +587,7 @@ const server = http.createServer(async (req, res) => {
       if (!unit) return sendJson(res, 404, { error: '見つかりません', code: 'notFound' });
       const rest = m[2] || '/';
       // ユニットのアカウントが開けるのは、自分のユニットと、夜勤のペアのユニットだけ（看護師・ケアマネジャーは全部）
-      if (me.role === 'unit' && me.unit !== unit.id && archive.pairOf(me.unit) !== unit.id) {
+      if (me && me.role === 'unit' && me.unit !== unit.id && archive.pairOf(me.unit) !== unit.id) {
         if (rest.startsWith('/api/') || rest.startsWith('/uploads/')) return sendJson(res, 403, { error: 'このユニットは見られません（夜勤のペアではありません）', code: 'notPair' });
         res.writeHead(302, { Location: `/u/${me.unit}/`, 'Cache-Control': 'no-store' });
         return res.end();
