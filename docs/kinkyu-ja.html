@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>介護日記 こまったとき（サーバーのそばに はる紙）</title>
+<style>
+  /* A4 たて 1枚。サーバーのパソコンのそばに はる。アプリが開かないときに読むので、紙で使う */
+  @page { size: A4; margin: 0; }
+  :root { --ink: #1c2418; --muted: #4f5b49; --blue: #1565c0; --red: #c62828; --line: #cfd8c6; --soft-red: #ffebee; --soft-blue: #e4eefa; --soft-yellow: #fff6cf;
+    --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ede4; color: var(--ink); font-family: var(--font); }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 9mm 12mm 7mm; display: flex; flex-direction: column; gap: 2.6mm; }
+  h1 { margin: 0; font-size: 24pt; line-height: 1.2; color: #fff; background: var(--red); border-radius: 4mm; padding: 3mm 5mm; }
+  h1 small { display: block; font-size: 12.5pt; font-weight: 700; opacity: .95; margin-top: 1mm; }
+  h2 { margin: 0 0 1.5mm; font-size: 13.5pt; }
+  .fill { display: grid; grid-template-columns: auto 1fr; gap: 1.5mm 4mm; font-size: 12pt; font-weight: 700; border: 2px solid var(--line); border-radius: 4mm; padding: 3mm 5mm; }
+  .fill span:nth-child(even) { border-bottom: 2px dotted #9aa58f; min-height: 7mm; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 1.6mm; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 11mm 1fr; gap: 3mm; align-items: start; font-size: 12.5pt; line-height: 1.4; }
+  ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 10mm; height: 10mm; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; font-size: 15pt; }
+  ol.steps b { font-size: 13.5pt; }
+  .box { border-radius: 4mm; padding: 2.5mm 5mm; font-size: 11.5pt; line-height: 1.45; }
+  .box ul { margin: 0; padding-left: 5mm; }
+  .no { background: var(--soft-red); border: 2px solid #ef9a9a; }
+  .paper { background: var(--soft-yellow); border: 2px solid #ffd54f; }
+  .weekly { background: var(--soft-blue); border: 2px solid #90caf9; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 10pt; color: var(--muted); border-top: 2px solid var(--line); padding-top: 2mm; }
+  @media screen { .page { margin: 10px auto; box-shadow: 0 2px 10px rgba(0,0,0,.15); } }
+  @media print { body { background: #fff; } .page { height: 296mm; min-height: 0; overflow: hidden; } }
+</style>
+</head><body>
+<div class="page">
+  <h1>🆘 介護日記が ひらかないとき<small>この紙は サーバーのパソコンの そばに はっておきます</small></h1>
+
+  <div class="fill">
+    <span>サーバーのパソコンの場所</span><span></span>
+    <span>アドレス</span><span>http://　　　　　　　　　　:3000</span>
+    <span>連絡する人①（名前・電話）</span><span></span>
+    <span>連絡する人②（名前・電話）</span><span></span>
+  </div>
+
+  <div>
+    <h2>上から 順番に ためします</h2>
+    <ol class="steps">
+      <li><span><b>ほかの タブレットや パソコンでも ひらかないか、たしかめる。</b><br>1台だけ ひらかないときは、その端末の Wi-Fi を たしかめて、画面を 読みなおす（パソコン：F5　タブレット：上から下へ ひっぱる）。</span></li>
+      <li><span><b>サーバーのパソコンの 電源が 入っているか、たしかめる。</b><br>画面が 黒いときは、マウスを うごかす。電源が 切れていたら、電源ボタンを 押す。</span></li>
+      <li><span><b>画面の下（タスクバー）に「Kaigo Nikki」の 黒い窓が あるか、見る。</b><br>ないときは、デスクトップの <b>「Kaigo Nikki」</b> を ダブルクリック。黒い窓が 出たら OK。<b>黒い窓は 閉じない</b>（小さくするのは 大丈夫）。</span></li>
+      <li><span><b>それでも ひらかないときは、サーバーのパソコンを 再起動する。</b><br>スタート → 電源 → 再起動。2〜3分で 自動で 動きはじめます。</span></li>
+      <li><span><b>黒い窓に エラーの文字が 出ている・まだ ひらかないとき</b><br>黒い窓を スマホで 写真に とって、連絡する人へ 送る。</span></li>
+    </ol>
+  </div>
+
+  <div class="two">
+    <div class="box paper">
+      <h2>📝 ひらかない あいだの 記録</h2>
+      紙に メモします（日時・利用者・内容・書いた人）。もどったら アプリに 入力して、紙は 決まった場所へ。
+    </div>
+    <div class="box paper">
+      <h2>⚡ 停電の あと</h2>
+      記録は こわれません（最後に 保存したところまで 残ります）。パソコンが ついたら、自動で 動きはじめます。動かないときは ③へ。
+    </div>
+  </div>
+
+  <div class="box no">
+    <h2>🚫 ぜったいに しないこと</h2>
+    <ul>
+      <li><b>C:\KaigoNikki\data</b> フォルダを 消す・うごかす・名前を変える（全部の記録が 入っています）</li>
+      <li>黒い窓に 文字を 打つ・わからないまま <b>update.bat</b>・<b>rollback.bat</b> を 押す</li>
+      <li>パスワードを この紙に 書く</li>
+    </ul>
+  </div>
+
+  <div class="box weekly">
+    <h2>💾 毎週の バックアップ（担当：　　　　　　　　　曜日：　　　　）</h2>
+    人が 少ない 時間に：① 黒い窓を 閉じる　② <b>C:\KaigoNikki\data</b> を フラッシュメモリに コピー　③ デスクトップの「Kaigo Nikki」を ダブルクリック。<br>
+    フラッシュメモリは 施設の中の 決まった場所に しまう（持ち帰らない）。
+  </div>
+
+  <footer><span>📒 介護日記（8ユニット版） こまったとき</span><span>2026年12月26日 時点の内容</span></footer>
+</div>
+</body></html>

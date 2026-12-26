@@ -482,6 +482,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/me' && req.method === 'GET') return sendJson(res, 200, me);
+    // マニュアル（docs/ の HTML・PDF）。ログインした人だけ。紙に印刷しなくても、アプリの中で読める
+    if (p === '/manual' || p === '/manual/') {
+      res.writeHead(302, { Location: '/docs/manual-ja.html', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    const dm = /^\/docs\/([\w-]+\.(?:html|pdf))$/.exec(p);
+    if (dm && req.method === 'GET') return serveFile(req, res, path.join(ROOT, 'docs', dm[1]), { 'Cache-Control': 'no-cache' });
     // QRコード用：ほかの端末から届くアドレス（QRコードはログインしてから）
     if (p === '/api/addresses' && req.method === 'GET') return sendJson(res, 200, { addresses: lanAddresses(), port: PORT });
     if (p === '/api/me/password' && req.method === 'PUT') {

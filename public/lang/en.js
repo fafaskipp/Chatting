@@ -218,6 +218,8 @@
   'nb.select': 'Neighbor unit',
   'nb.none': 'None',
   'btn.home': 'Back to unit selection',
+  'btn.manual': 'Open the manual',
+  'btn.manualShort': 'Manual',
   'nb.button': 'View {name} notes ▶',
   'manage.hint': 'You can register up to <b>{n}</b> residents. When someone leaves or passes away, press "🚪 Discharge" and the slot becomes "empty" so a new resident can be registered.<br>Notes of discharged residents move to the care manager (nothing is lost). "🗑 Delete" only appears for residents with no notes at all (registered by mistake).',
   'slot.no': 'No.{n}',

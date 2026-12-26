@@ -16,7 +16,7 @@ button { font: inherit; color: inherit; }
 rt { display: none; font-size: .55em; font-weight: 600; }
 .furigana-on rt { display: revert; }
 .furigana-on header p, .furigana-on .unit .name { line-height: 1.9; }
-.langs button {
+.langs button, .langs .lang-link {
   min-height: 44px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--card);
   font-weight: 800; cursor: pointer; color: var(--ink);
 }
@@ -36,7 +36,7 @@ header p { margin: 6px 0 0; color: var(--muted); font-size: 1.05rem; }
 }
 .unit:hover { transform: translateY(-3px); box-shadow: 0 9px 0 var(--c); }
 .unit:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--c); }
-.unit:focus-visible, .langs button:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
+.unit:focus-visible, .langs button:focus-visible, .langs .lang-link:focus-visible { outline: 3px solid #f2b705; outline-offset: 3px; }
 .unit svg { width: 78px; height: 78px; transition: transform .2s ease; }
 .unit:hover svg { transform: rotate(-8deg) scale(1.06); }
 .unit .name { font-size: 1.35rem; font-weight: 800; text-align: center; line-height: 1.25; }
@@ -132,3 +132,5 @@ h1[data-qr] { display: inline-block; padding: 2px 12px; border: 2px dashed trans
 .care-badge { flex: none; padding: 4px 12px; border-radius: 999px; background: #d32f2f; color: #fff; font-weight: 800; font-size: .95rem; }
 .care-go .care-badge { margin-left: auto; }
 .care-go .care-badge + span { margin-left: 8px !important; }
+
+.langs .lang-link { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }

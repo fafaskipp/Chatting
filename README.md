@@ -206,6 +206,8 @@ Saat server menyala, di terminal lain: `node tools/seed-demo.js` (atau `--url ht
 
 ## Panduan untuk staf (`docs/`)
 - `docs/manual-ja.pdf` — panduan cetak A4 29 halaman dalam bahasa Jepang, huruf besar, satu langkah per halaman, dengan foto layar versi 8 unit: login, menulis, melihat, agenda, hapus & tempat sampah, pop-up 🔔, shift malam (unit sebelah), home, nurse/care manager, 🩺 看護師ページ (5 halaman: checklist, ○ selesai/batal 2 kali/foto, tambah tugas, edit & akhiri, memo & riwayat), 🚪 退所, 🗂 halaman care manager, ganti password, furigana & bahasa, tabel hak akses, dan こまったとき. `docs/manual-ja.html` adalah versi yang bisa dibuka di browser.
+- **Manual di dalam aplikasi (tanpa cetak):** tombol **📖** di header setiap halaman (home, unit, perawat, care manager) membuka `/manual` → `docs/manual-ja.html` di tab baru. Hanya bisa dibuka setelah login. PDF-nya di `/docs/manual-ja.pdf`.
+- `docs/kinkyu-ja.pdf` — **lembar darurat 1 halaman A4** 「介護日記が ひらかないとき」. Ini satu-satunya yang tetap **dicetak** dan ditempel di dekat komputer server, karena saat server mati manual di dalam aplikasi juga tidak bisa dibuka. Isinya: langkah cek berurutan (端末 lain → listrik → jendela hitam → restart), catat di kertas selama aplikasi mati, setelah listrik padam, hal yang tidak boleh dilakukan (folder `data`), dan backup mingguan ke flashdisk. Isi kolom tempat server, alamat, dan 2 orang yang dihubungi dengan pulpen. Versi HTML: `docs/kinkyu-ja.html`.
 - Sampul punya kolom untuk nama unit dan ID login. Password jangan ditulis di panduan.
 
 ## Catatan

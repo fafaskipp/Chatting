@@ -219,6 +219,8 @@
   'nb.select': 'Unit sebelah',
   'nb.none': 'Tidak ada',
   'btn.home': 'Kembali ke pilihan unit',
+  'btn.manual': 'Buka manual (buku petunjuk)',
+  'btn.manualShort': 'Manual',
   'nb.button': 'Lihat catatan {name} ▶',
   'manage.hint': 'Bisa mendaftarkan sampai <b>{n}</b> penghuni. Saat penghuni keluar atau meninggal, tekan “🚪 Keluar (退所)”: slotnya menjadi “kosong” dan bisa diisi penghuni baru.<br>Catatan penghuni yang keluar dipindahkan ke care manager (tidak hilang). Tombol “🗑 Hapus” hanya muncul untuk penghuni tanpa catatan sama sekali (salah daftar).',
   'slot.no': 'No.{n}',

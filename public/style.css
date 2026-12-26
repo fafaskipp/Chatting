@@ -394,6 +394,10 @@ dialog h2 { margin: 0; }
   :lang(id) .chip-btn, :lang(en) .chip-btn { flex: 1 1 auto; white-space: nowrap; padding-left: 12px; padding-right: 12px; }
   .topbar-actions { gap: 6px; }
   .btn-lang { padding: 6px 10px; font-size: .95rem; min-height: 46px; }
+  /* 📖 マニュアルのボタンが増えたので、細い画面ではボタンの間を少しつめる */
+  .topbar-actions { gap: 4px; }
+  .topbar-actions .btn-lang { padding: 6px 7px; }
+  .btn-new { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
   /* スマホ：タブは画面の下に固定 */
   body { padding-bottom: 76px; }
   .tabs {
