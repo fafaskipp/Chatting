@@ -68,3 +68,37 @@
 .cm-prow { display: grid; grid-template-columns: minmax(90px, auto) auto 1fr; align-items: center; gap: 8px; margin: 8px 0; }
 .cm-parrow { font-weight: 800; color: #5b6676; }
 .cm-pairs .np-input { min-height: 46px; }
+
+/* =====================================================================
+   2026-12 見た目の整理（ケアマネジャー）
+   ===================================================================== */
+.cm .np-wrap { padding-bottom: 24px; }
+.cm .np-tab .lb { font-size: .95rem; }
+.cm-rep .np-actions { flex-wrap: wrap; }
+.cm-rep .np-actions .btn { flex: 0 1 auto; min-width: 200px; min-height: 50px; padding: 6px 20px; }
+.cm-rep .np-actions .btn.sub { min-width: 120px; color: var(--blue); }
+.cm-rlabel { font-size: 1.2rem; }
+.cm-tot { color: #3d4653; font-size: .95rem; }
+.cm-old summary { min-height: 40px; font-size: .95rem; }
+.cm-facts { font-weight: 600; font-size: .95rem; color: #3d4653; }
+/* 退所者の一覧：「開く」は右の小さいボタン */
+.cm-open { display: flex; justify-content: flex-end; margin-top: 8px; }
+.cm-open .btn { flex: 0 0 auto; min-width: 140px; min-height: 46px; padding: 4px 18px; }
+.cm-subtabs { gap: 4px; padding: 4px; background: #e4e7ec; border-radius: 14px; }
+.cm-subtabs button { flex: 1 1 120px; min-height: 46px; border: none; border-radius: 10px; background: transparent; color: #3d4653; font-size: .95rem; }
+.cm-subtabs button[aria-pressed="true"] { background: #fff; color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.cm-month { border-color: var(--line); }
+.cm-month summary { min-height: 48px; font-size: 1rem; }
+.cm-mrow { padding: 8px 0; border-top: 1px solid #eceef1; }
+.cm-mrow .btn { min-height: 42px; }
+.cm-gitem { border-width: 2px; }
+.cm-lock { border-width: 1.5px; }
+.cm-trash { border-width: 1.5px; }
+.cm-set h2.cm-year { margin-top: 4px; }
+@media (max-width: 600px) {
+  .cm .np-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cm .np-tab .lb { font-size: .72rem; }
+  .cm-rep .np-actions .btn { flex: 1 1 auto; min-width: 0; }
+  .cm-prow { grid-template-columns: 1fr; gap: 4px; }
+  .cm-parrow { display: none; }
+}

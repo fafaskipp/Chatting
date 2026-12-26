@@ -183,7 +183,7 @@
       <div class="cm-facts">退所：${esc(dayLabel(isoDay(p.dischargedAt)))}${p.dischargedBy ? `（${esc(p.dischargedBy)}）` : ''}<br>
         記録 ${p.notes}件・予定 ${p.events}件・看護のメモ ${p.nurseMemos}件・看護の作業 ${p.nurseTasks}件・写真 ${p.photos}枚・動画 ${p.videos}本</div>
       ${trash}
-      ${p.cmDeletedAt ? '' : `<div class="np-actions"><button type="button" class="btn" data-person="${esc(p.id)}">📂 開く</button></div>`}
+      ${p.cmDeletedAt ? '' : `<div class="cm-open"><button type="button" class="btn sub" data-person="${esc(p.id)}">📂 開く ›</button></div>`}
     </article>`;
   }
   function archiveView() {

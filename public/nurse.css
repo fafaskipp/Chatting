@@ -191,3 +191,75 @@
 .np-gone { background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 10px 12px; color: #5d4300; line-height: 1.6; }
 .np-gone b { display: block; margin-bottom: 2px; }
 .np-reason.discharged { background: #fff3e0; color: #8a4b00; }
+
+/* =====================================================================
+   2026-12 見た目の整理（看護師・ケアマネジャー共通）
+   ・タブは「切りかえスイッチ」の形、しぼりこみは別の白いカード
+   ・枠線を細く、点線をやめて、文字とボタンを目立たせる
+   ・スマホ：上の帯は1行、「＋ 追加」は右下の丸いボタン
+   ===================================================================== */
+.np { --bg: #f3f4f6; --line: #e2e4e8; --soft: #f7f8fa; font-size: 17px; }
+.np-top { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.np-top h1 { font-size: 1.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-hbtn { min-width: 46px; min-height: 46px; padding: 6px 10px; border-width: 1.5px; border-color: rgba(255,255,255,.55); border-radius: 12px; }
+.np-addbtn { min-height: 46px; padding: 8px 18px; font-size: 1.08rem; border-radius: 12px; }
+
+.np-wrap { padding-top: 14px; }
+.np-author { padding: 8px 12px; border-color: var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.np-author input { min-height: 44px; border-width: 1.5px; }
+
+/* タブ：切りかえスイッチ */
+.np-tabs { gap: 4px; margin-top: 12px; padding: 4px; background: #e4e7ec; border-radius: 16px; }
+.np-tab { flex-direction: row; gap: 8px; min-height: 52px; padding: 6px 8px; border: none; border-radius: 12px; background: transparent; color: #3d4653; font-size: 1rem; }
+.np-tab .ic { font-size: 1.25rem; }
+.np-tab.active { background: #fff; color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.np-tab:not(.active):hover { background: rgba(255,255,255,.55); }
+.np-tbadge { position: static; margin-left: 2px; }
+.np-tab.active .np-tbadge { background: var(--red); color: #fff; }
+
+/* しぼりこみ：白いカード */
+.np-filters { margin: 10px 0 2px; padding: 6px 14px 10px; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.np-filter { gap: 6px; padding: 8px 0 4px; }
+.np-filter button { min-height: 42px; padding: 4px 12px; border-width: 2px; font-size: .95rem; }
+.np-flabel { margin: 6px 0 -4px; font-size: .82rem; letter-spacing: .03em; }
+.np-badge { min-width: 22px; height: 22px; padding: 0 6px; font-size: .78rem; }
+
+/* カード */
+.np-card { margin: 10px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.np-card.late { border-color: var(--line); border-left: 6px solid #d32f2f; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.np-unit { padding: 1px 10px; border-width: 2px; font-size: .85rem; }
+.np-name { font-size: 1.15rem; }
+.np-chead .np-add, .np .btn.sub.np-add { min-height: 40px; padding: 4px 12px; border-width: 2px; border-radius: 10px; font-size: .92rem; font-weight: 800; }
+.np-task { grid-template-columns: 52px minmax(0, 1fr) 44px; padding: 12px 0 2px; margin-top: 10px; border-top: 1px solid #eceef1; }
+.np-circle { width: 50px; height: 50px; border-width: 3px; font-size: 1.4rem; }
+.np-edit { width: 44px; height: 44px; border-width: 1.5px; border-radius: 10px; }
+.np-cat, .np-time { border-radius: 6px; font-size: .85rem; }
+.np-memo, .np-period { padding: 10px 12px; background: var(--soft); border: 1px solid #eceef1; }
+.np-morebtn { min-height: 46px; }
+.np .btn.sub { border-width: 2px; }
+.np-section { margin: 16px 4px 0; font-size: .95rem; }
+.np-empty { padding: 40px 8px; font-size: 1rem; }
+
+/* 入力の画面 */
+.np-pick { min-height: 48px; border-width: 2px; border-radius: 12px; }
+.np-input, .np-sheet textarea, .np-newcat input, .np-sheet input[type=time] { border-width: 2px; }
+
+@media (max-width: 600px) {
+  .np-wrap { padding: 10px 10px 90px; }
+  /* 上の帯は1行（題名・小さいボタン）。追加は右下の丸いボタン */
+  .np-top, .np-top h1 { flex-wrap: nowrap; }
+  .np-top h1 { flex: 1 1 auto; font-size: 1.12rem; }
+  .np-topact { flex: none; gap: 5px; }
+  .np-hbtn { min-width: 42px; min-height: 42px; padding: 4px 8px; font-size: .9rem; }
+  .np-addbtn, .np-topact .np-addbtn { position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 15; flex: none; min-height: 58px; padding: 0 22px; border-radius: 999px; font-size: 1.05rem; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+  .np-tab { flex-direction: column; gap: 0; min-height: 56px; padding: 4px 2px; font-size: .85rem; }
+  .np-tab .ic { font-size: 1.2rem; }
+  .np-tbadge { position: absolute; top: 2px; right: 4px; margin: 0; }
+  .np-card { padding: 12px 12px; }
+  .np-chead .np-add { margin-left: auto; width: auto; }
+}
+@media (max-width: 480px) {
+  .np-top { flex-wrap: nowrap; }
+  .np-top h1, .np-topact { flex: initial; }
+  .np-top h1 { flex: 1 1 auto; }
+}

@@ -34,7 +34,7 @@ const state = {
   me: null, // ログイン中のアカウント
   perms: { owner: false, staff: false, canWrite: false, canDelete: false, canManage: false, viewOnly: true }, // このユニットでしてよいこと（サーバーが決める）
   accounts: {}, // アカウントID → 名前・種類（看護師が書いた記録に印をつけるため）
-  categories: Object.keys(CATEGORY_COLORS),
+  categories: Object.keys(CATEGORY_COLORS).filter((c) => c !== 'ヒヤリ・事故'), // 前の版の種類はボタンに出さない
   slots: 10,
   trashDays: 30,
   addresses: [],
