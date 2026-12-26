@@ -199,6 +199,9 @@ function newId() {
 }
 
 
+// アカウントの種類ごとに開けるマニュアル
+const manualRoles = (me) => (me.role === 'unit' ? ['unit'] : ['nurse', 'care']);
+
 // ---------- HTTP ヘルパー ----------
 
 function sendJson(res, status, body) {
@@ -532,12 +535,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/me' && req.method === 'GET') return sendJson(res, 200, me);
     // マニュアル（docs/ の HTML・PDF）。ログインした人だけ。紙に印刷しなくても、アプリの中で読める
-    if (p === '/manual' || p === '/manual/') {
-      res.writeHead(302, { Location: '/docs/manual-ja.html', 'Cache-Control': 'no-store' });
+    // マニュアルは3つ（ユニット・看護師・ケアマネジャー）。/manual の画面でタブにして出す。
+    // ユニットのアカウントはユニットの分だけ、看護師・ケアマネジャーは看護師とケアマネジャーの分だけ開ける
+    if (p === '/manual' || p === '/manual/' || p === '/docs/manual-ja.html' || p === '/docs/manual-ja.pdf') {
+      res.writeHead(302, { Location: '/manual.html', 'Cache-Control': 'no-store' });
       return res.end();
     }
     const dm = /^\/docs\/([\w-]+\.(?:html|pdf))$/.exec(p);
-    if (dm && req.method === 'GET') return serveFile(req, res, path.join(ROOT, 'docs', dm[1]), { 'Cache-Control': 'no-cache' });
+    if (dm && req.method === 'GET') {
+      const mm = /^manual-(unit|nurse|care)-/.exec(dm[1]);
+      if (mm && !manualRoles(me).includes(mm[1])) return sendJson(res, 403, { error: 'このマニュアルは開けません', code: 'manualRole' });
+      return serveFile(req, res, path.join(ROOT, 'docs', dm[1]), { 'Cache-Control': 'no-cache' });
+    }
     // QRコード用：ほかの端末から届くアドレス（QRコードはログインしてから）
     if (p === '/api/addresses' && req.method === 'GET') return sendJson(res, 200, { addresses: lanAddresses(), port: PORT });
     if (p === '/api/me/password' && req.method === 'PUT') {

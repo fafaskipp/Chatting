@@ -471,6 +471,11 @@
   'tour.h.who': 'Akun yang sedang login. Ganti password dan logout juga di sini.',
   'tour.h.qr': 'Tekan untuk menampilkan kode QR. Pindai dengan HP untuk membuka aplikasi ini.',
   'tour.h.help': 'Kalau bingung, tekan ❓ di layar mana pun.',
+  "man.pdf": "⬇ PDF / cetak",
+  "man.unit": "Unit",
+  "man.nurse": "Perawat",
+  "man.care": "Care manager",
+  "err.manualRole": "Manual ini tidak bisa dibuka dengan akun ini",
   // ご意見ボックス
   "tour.h.fb": "💬 Kotak Saran: tulis masalah, harapan, dan keinginan soal aplikasi, atau beri 👍 / 👎 dan komentar pada saran unit lain.",
   "home.fbName": "Kotak Saran",

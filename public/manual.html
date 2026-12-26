@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>マニュアル</title>
+  <link rel="stylesheet" href="home.css">
+  <script src="/fonts/kaigo-emoji-ranges.js"></script>
+  <script src="/emoji.js"></script>
+  <style>
+    /* マニュアルの画面：上にタブ（ログインの種類で出るタブがちがう）、下にマニュアル */
+    body.mn { padding: 0; min-height: 100dvh; display: flex; flex-direction: column; background: #eef3ff; }
+    .mn-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); background: #0b0b12; color: #fff; position: relative; }
+    .mn-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #0a84ff, #12d6ff 30%, #ff4fa3 65%, #ff1f5a); box-shadow: 0 0 10px #12d6ff; }
+    .mn-top h1 { margin: 0; font-size: 1.3rem; font-weight: 900; text-shadow: 0 0 10px #12d6ff; }
+    .mn-home { min-height: 44px; padding: 6px 14px; border-radius: 12px; border: 2px solid #12d6ff; color: #fff; text-decoration: none; font-weight: 800; display: inline-flex; align-items: center; box-shadow: 0 0 8px rgba(18, 214, 255, .6); }
+    .mn-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .mn-tab { --c: #0a84ff; min-height: 46px; padding: 6px 18px; border-radius: 12px; border: 2px solid var(--c); background: transparent; color: #fff; font: inherit; font-weight: 900; cursor: pointer; }
+    .mn-tab[data-m="nurse"] { --c: #ff1f5a; }
+    .mn-tab[data-m="care"] { --c: #9b4dff; }
+    .mn-tab[aria-selected="true"] { background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 16px 3px var(--c); }
+    .mn-pdf { min-height: 46px; padding: 6px 14px; border-radius: 12px; background: #fff; color: #0b0b12; font-weight: 900; text-decoration: none; display: inline-flex; align-items: center; }
+    .mn-frame { flex: 1; width: 100%; border: none; display: block; background: transparent; min-height: 70vh; }
+    @media (max-width: 600px) { .mn-tabs { margin-left: 0; width: 100%; } .mn-tab { flex: 1; padding: 6px 8px; } }
+  </style>
+</head>
+<body class="mn">
+  <header class="mn-top">
+    <a class="mn-home" href="/" data-i18n="fb.home">🏠 ホーム</a>
+    <h1>📖 <span data-i18n="btn.manualShort">マニュアル</span></h1>
+    <nav class="mn-tabs" id="mn-tabs" role="tablist"></nav>
+    <a class="mn-pdf" id="mn-pdf" href="#" target="_blank" rel="noopener" data-i18n="man.pdf">⬇ PDF・印刷</a>
+  </header>
+  <iframe class="mn-frame" id="mn-frame" title="manual"></iframe>
+  <script src="lang/ja.js"></script>
+  <script src="lang/id.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="i18n.js"></script>
+  <script src="home-common.js"></script>
+  <script>
+    'use strict';
+    // ログインの種類で、出すタブを決める（サーバーも同じ決まりで止める）
+    (async () => {
+      I18N.init();
+      I18N.applyStatic();
+      const me = await rootApi('me');
+      const list = me.role === 'unit' ? ['unit'] : ['nurse', 'care'];
+      const want = new URLSearchParams(location.search).get('m');
+      let cur = list.includes(want) ? want : me.role === 'care' ? 'care' : list[0];
+      const label = { unit: '🍊 ' + t('man.unit'), nurse: '🩺 ' + t('man.nurse'), care: '🗂 ' + t('man.care') };
+      function show() {
+        $('#mn-tabs').innerHTML = list.map((m) => `<button type="button" class="mn-tab" role="tab" data-m="${m}" aria-selected="${m === cur}">${esc(label[m])}</button>`).join('');
+        $('#mn-frame').src = `/docs/manual-${cur}-ja.html`;
+        $('#mn-pdf').href = `/docs/manual-${cur}-ja.pdf`;
+        document.title = `${t('btn.manualShort')}｜${label[cur]}`;
+      }
+      $('#mn-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-m]');
+        if (!b || b.dataset.m === cur) return;
+        cur = b.dataset.m;
+        history.replaceState(null, '', '?m=' + cur);
+        show();
+      });
+      show();
+    })();
+  </script>
+</body>
+</html>

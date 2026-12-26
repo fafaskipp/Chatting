@@ -5,3 +5,4 @@ translator/venv/
 translator/wheels/
 __pycache__/
 _versions/
+tools/manual/shots/

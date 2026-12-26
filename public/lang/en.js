@@ -470,6 +470,11 @@
   'tour.h.who': 'The account you are logged in with. Change password and log out here.',
   'tour.h.qr': 'Tap to show a QR code. Scan it with a phone to open this app.',
   'tour.h.help': 'Whenever you are unsure, tap ❓ on any screen.',
+  "man.pdf": "⬇ PDF / print",
+  "man.unit": "Unit",
+  "man.nurse": "Nurse",
+  "man.care": "Care manager",
+  "err.manualRole": "This manual is not available for this account",
   // ご意見ボックス
   "tour.h.fb": "💬 Suggestion box: write problems, hopes and wishes about the app, or give 👍 / 👎 and comments on other units' ideas.",
   "home.fbName": "Suggestion box",
