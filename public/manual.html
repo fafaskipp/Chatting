@@ -43,7 +43,7 @@
       I18N.init();
       I18N.applyStatic();
       const me = await rootApi('me');
-      const list = me.role === 'unit' ? ['unit'] : ['nurse', 'care'];
+      const list = { unit: ['unit'], nurse: ['nurse'], care: ['care', 'nurse', 'unit'] }[me.role] || ['unit'];
       const want = new URLSearchParams(location.search).get('m');
       let cur = list.includes(want) ? want : me.role === 'care' ? 'care' : list[0];
       const label = { unit: t('man.unit'), nurse: t('man.nurse'), care: t('man.care') };

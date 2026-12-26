@@ -331,6 +331,13 @@ async def nurse_shots(br):
     await p.goto(B + '/nurse.html')
     await p.wait_for_timeout(2000)
     await pick_author(p)
+    # 2回目からは「今の記入者は〇〇です。あなたですか？」の窓
+    await p.goto(B + '/nurse.html')
+    await p.wait_for_timeout(1500)
+    await shot(p, 'n-author', [('#np-pop [data-name]', 1, {'pos': 'l'}), ('#np-newname', 2, {'pos': 'l'}), ('[data-nameok]', 3, {'pos': 'l'})], clip=['#np-pop section'], pad=40)
+    if await p.locator('#np-pop [data-name]').count():
+        await p.locator('#np-pop [data-name]').first.click()
+        await p.wait_for_timeout(300)
     await shot(p, 'n-check', [('.np-tabs', 1), ('#np-author', 2), ('.np-filter.units', 3), ('.np-task', 4), ('#np-add', 5, {'pos': 'l'})])
     await p.locator('.np-task').first.scroll_into_view_if_needed()
     await shot(p, 'n-card', [('.np-task .np-circle', 1), ('.np-task [data-edittask]', 2)], clip=['.np-task'], pad=34)

@@ -200,7 +200,8 @@ function newId() {
 
 
 // アカウントの種類ごとに開けるマニュアル
-const manualRoles = (me) => (me.role === 'unit' ? ['unit'] : ['nurse', 'care']);
+// 説明書：ユニットはユニット用だけ、看護師は看護師用だけ、ケアマネジャーは3つ全部
+const manualRoles = (me) => ({ unit: ['unit'], nurse: ['nurse'], care: ['care', 'nurse', 'unit'] }[me.role] || []);
 
 // ---------- HTTP ヘルパー ----------
 
