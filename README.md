@@ -19,11 +19,14 @@ Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 
 | | Unit sendiri | Unit lain |
 |---|---|---|
-| Akun unit | semua: tulis, edit, hapus, pasien, agenda, pengaturan, tempat sampah | melihat tab 📅 日付・👤 利用者・🗓 予定 dan **hanya menambah catatan** (untuk shift malam). Nama penulis otomatis nama unitnya (mis. かきの木); **bisa mengedit catatan yang ditulisnya sendiri**, tidak bisa menghapus |
+| Akun unit | semua: tulis, edit, hapus, pasien, agenda, pengaturan, tempat sampah | **hanya unit pasangan shift malam** (diatur care manager): melihat tab 📅 日付・👤 利用者・🗓 予定 dan menambah catatan. Nama penulis otomatis nama unitnya (mis. かきの木); **bisa mengedit catatan yang ditulisnya sendiri**, tidak bisa menghapus. **Unit lain sama sekali tidak bisa dibuka** (halaman, API, dan foto ditolak server; di home tampil 🔒) |
 | Nurse / Care manager | — | melihat semua unit (termasuk 評価・まとめ), **menulis** catatan & agenda, **mengedit hanya tulisannya sendiri**, **tidak bisa menghapus apa pun** |
 
+- **🌙 Pasangan shift malam:** ditentukan care manager di **⚙️ 設定 → 夜勤のペア** (satu unit maksimal satu pasangan, dua arah). Akun unit tidak bisa mengubahnya sendiri; pilihan "unit sebelah" di ⚙️ 管理 unit hanya menampilkan pasangan itu. Saat versi ini pertama kali jalan, pasangan dibuat dari pengaturan "unit sebelah" yang lama. Setiap perubahan tercatat.
+- **Catatan yang dihapus tidak pernah hilang:** hapus → tempat sampah unit (30 hari, bisa dikembalikan). Setelah 30 hari, atau kalau unit menekan 「ゴミ箱から消す」, catatan hilang dari layar unit tetapi **tetap tersimpan** (seperti coretan dua garis di catatan kertas). Care manager bisa melihat semuanya di tab **🗑 削除記録** (siapa dan kapan menghapus, hanya baca). Berlaku untuk catatan dan agenda.
+- **✏️ Riwayat edit:** setiap kali catatan diedit, isi sebelumnya (teks, jenis, penghuni, penulis, tanggal, foto) disimpan bersama siapa dan kapan mengedit. Catatan yang pernah diedit menampilkan tombol 「✏️ 修正 N回」 untuk melihat riwayatnya. Foto yang dilepas saat edit tidak dihapus dari server.
 - Menghapus (catatan, agenda, pasien, tempat sampah), data pasien, dan pengaturan unit hanya milik **akun unit itu** — unit adalah pihak terkuat atas catatannya. Catatan yang ditulis nurse/care manager diberi tanda 🩺/📋 dan bisa dihapus oleh unit.
-- Akun unit membuka unit lain lewat tombol 🏠 (semua unit) atau tombol unit sebelah di paling bawah 📅 日付. Saat melihat unit lain muncul pita biru "見るだけ" dan tombol tulis/edit/hapus hilang.
+- Akun unit membuka unit pasangannya lewat tombol 🏠 (semua unit) atau tombol unit sebelah di paling bawah 📅 日付. Saat melihat unit lain muncul pita biru "見るだけ" dan tombol tulis/edit/hapus hilang.
 - **Ganti password sendiri:** akun unit di tab ⚙️ 管理 (kartu 🔑); nurse & care manager lewat tombol 🔑 アカウントの設定 di home.
 - **Care manager** di halaman itu juga bisa mengganti nama dan mereset password ke-10 akun. Mereset password mengeluarkan akun itu dari semua perangkat.
 - **Pop-up 🔔 ほかの人からの新しい記録:** saat membuka unitnya sendiri, staf unit melihat catatan baru yang ditulis nurse, care manager, atau unit lain di unit itu. 「✅ 確認しました」 menghilangkan pop-up untuk semua perangkat unit itu; 「あとで」 menundanya.

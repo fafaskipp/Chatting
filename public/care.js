@@ -5,7 +5,7 @@
 // ・どちらも保存期間（⚙️ 設定、はじめは5年）がすぎるまでは押せない
 // ・大事な操作（すべて削除・写真の削除）は、2回押す
 (function () {
-  const TABS = { reports: '月次報告', archive: '退所者', move: 'ユニット移動', settings: '設定' };
+  const TABS = { reports: '月次報告', archive: '退所者', move: 'ユニット移動', deleted: '削除記録', settings: '設定' };
   const REASONS = { healed: '治癒', stopped: '中止', period: '期間終了', discharged: '退所' };
   const ARM_MS = 3500;
   const WEEK = '日月火水木金土';
@@ -21,6 +21,8 @@
     residents: null,
     settings: null,
     yearsInput: null, // 設定の入力中の年数
+    pairsDraft: null, // 設定の入力中の夜勤のペア { momo: 'ume', ume: 'momo' }
+    deleted: null,
     unit: '', // 退所者・ユニット移動のしぼりこみ
     person: null, // { id, sub, detail, gallery, sel:Set }
     sheet: null,
@@ -322,7 +324,64 @@
       </div>
       <p class="np-note">市町村の条例で決まっている年数を、施設の担当者に確かめてから変えてください。変えた記録（いつ・だれが）は下に残ります。</p>
       <h3 class="cm-year">変えた記録</h3>${log}
+    </article>` + pairsView();
+  }
+
+  // 夜勤のペア：ユニットのアカウントが見られるのは、自分のユニットとペアのユニットだけ
+  function pairMap() {
+    if (state.pairsDraft) return state.pairsDraft;
+    const m = {};
+    for (const [a, b] of state.settings.pairs || []) {
+      m[a] = b;
+      m[b] = a;
+    }
+    return m;
+  }
+  function pairsView() {
+    const s = state.settings;
+    const m = pairMap();
+    const units = s.units || [];
+    const nameOf = (id) => (units.find((u) => u.id === id) || {}).name || id;
+    const rows = units
+      .map((u) => `<div class="cm-prow" style="--c:${esc(u.color)}">${unitPill(u.id, u.name, u.color)}<span class="cm-parrow">↔</span>
+        <select class="np-input" data-pair="${esc(u.id)}"><option value="">ペアなし（自分のユニットだけ）</option>${units.filter((x) => x.id !== u.id).map((x) => `<option value="${esc(x.id)}" ${m[u.id] === x.id ? 'selected' : ''}>${esc(x.name)}${m[x.id] && m[x.id] !== u.id ? `（いま ${esc(nameOf(m[x.id]))} とペア）` : ''}</option>`).join('')}</select></div>`)
+      .join('');
+    const log = (s.pairLog || []).length
+      ? `<ul class="cm-log">${s.pairLog.map((x) => `<li>${esc(isoFull(x.at))}${x.by ? `（${esc(x.by)}）` : ''}</li>`).join('')}</ul>`
+      : '<p class="np-note">まだ変えていません。</p>';
+    return `<article class="np-card cm-set cm-pairs">
+      <h2 class="cm-year">🌙 夜勤のペア（見られるユニット）</h2>
+      <p class="np-note">ユニットのアカウントが見られるのは、自分のユニットと、ここで決めたペアのユニットだけです。ペアのユニットでは、見る・書く・自分が書いた記録を直すことができ、消すことはできません。看護師とケアマネジャーは、全部のユニットを見られます。</p>
+      ${rows}
+      <div class="np-actions"><button type="button" class="btn ${isArmed('pairs') ? 'armed' : ''}" id="cm-pairs-save" ${state.pairsDraft ? '' : 'disabled'}>${isArmed('pairs') ? 'もう一度押す' : 'ペアを保存する'}</button>
+        ${state.pairsDraft ? '<button type="button" class="btn sub" id="cm-pairs-reset">やめる</button>' : ''}</div>
+      <h3 class="cm-year">変えた記録</h3>${log}
     </article>`;
+  }
+
+  // ---------- 削除記録（ユニットで消された記録。ケアマネジャーは見るだけ） ----------
+  function deletedView() {
+    const s = state.deleted;
+    if (!s) return '<p class="np-empty">読み込み中…</p>';
+    const list = s.items.filter((x) => !state.unit || x.unit === state.unit);
+    const counts = { all: s.items.length };
+    for (const x of s.items) counts[x.unit] = (counts[x.unit] || 0) + 1;
+    const card = (x) => {
+      const st = x.hiddenAt
+        ? `<span class="cm-st warn">ユニットの画面からは消えた（${esc(dayLabel(isoDay(x.hiddenAt)))}）</span>`
+        : '<span class="cm-st ok">ユニットのゴミ箱の中（ユニットで戻せる）</span>';
+      const hist = (x.history || []).length
+        ? `<details class="cm-month"><summary>✏️ 修正の記録（${x.history.length}回）</summary>${[...x.history].reverse().map((h) => `<div class="np-memo cm-note"><div class="np-mhead"><span class="np-when">${esc(isoFull(h.at))}</span><span class="np-cat">${esc(h.byName || '')} が修正</span></div><div class="np-text">直す前：${esc((h.before && h.before.text) || '')}</div></div>`).join('')}</details>`
+        : '';
+      return `<article class="np-card">
+        <div class="np-chead">${unitPill(x.unit, x.unitName, x.color)}<span class="np-when">${x.kind === 'event' ? '📅 予定 ' : ''}${esc(dayLabel(x.date))}${x.time ? ' ' + esc(x.time) : ''}</span>${x.patient ? `<span class="np-name">${esc(x.patient)} 様</span>` : ''}<span class="np-cat">${esc(x.category || '')}</span></div>
+        <div class="np-text">${esc(x.text)}</div>
+        ${x.media ? `<div class="np-note">写真・動画 ${x.media}件</div>` : ''}
+        <div class="np-by">記入：${esc(x.author || '—')}　｜　削除：${esc(isoFull(x.deletedAt))}${x.deletedBy ? `（${esc(x.deletedBy)}）` : ''}</div>
+        <div class="np-mhead">${st}</div>${hist}
+      </article>`;
+    };
+    return `<div class="np-filters">${unitFilter(s.units, counts)}<p class="np-note">ユニットで消された記録と予定です。記録は消えずに残っています（紙の記録の二重線と同じ）。ここでは見るだけで、直したり消したりはできません。${s.total > s.items.length ? `新しい${s.items.length}件を表示しています（全部で${s.total}件）。` : ''}</p></div>` + (list.map(card).join('') || '<p class="np-empty">消された記録はありません</p>');
   }
 
   // ---------- ユニット移動 ----------
@@ -400,12 +459,12 @@
     const unread = state.reports ? state.reports.unread : 0;
     $('#cm-rbadge').hidden = !unread;
     $('#cm-rbadge').textContent = unread;
-    $('#cm-main').innerHTML = state.tab === 'reports' ? reportsView() : state.tab === 'archive' ? archiveView() : state.tab === 'settings' ? settingsView() : moveView();
+    $('#cm-main').innerHTML = state.tab === 'reports' ? reportsView() : state.tab === 'archive' ? archiveView() : state.tab === 'settings' ? settingsView() : state.tab === 'deleted' ? deletedView() : moveView();
   }
   async function load() {
     try {
-      const [reports, archive, residents, settings] = await Promise.all([api('reports'), api('archive'), api('residents'), api('settings')]);
-      Object.assign(state, { reports, archive, residents, settings });
+      const [reports, archive, residents, settings, deleted] = await Promise.all([api('reports'), api('archive'), api('residents'), api('settings'), api('deleted')]);
+      Object.assign(state, { reports, archive, residents, settings, deleted });
       if (state.person && !archive.people.some((p) => p.id === state.person.id && !p.cmDeletedAt)) state.person = null;
     } catch (err) {
       toast(err.message);
@@ -456,6 +515,30 @@
       try {
         await api('reports', { method: 'POST', body: { kind: state.makeKind, period: state.makePeriod } });
         toast('報告を作りました');
+      } catch (err) {
+        toast(err.message);
+      }
+      return load();
+    }
+    if (el.id === 'cm-pairs-reset') {
+      state.pairsDraft = null;
+      return render();
+    }
+    if (el.id === 'cm-pairs-save') {
+      if (!armed('pairs')) return;
+      const m = pairMap();
+      const seen = new Set();
+      const pairs = [];
+      for (const [a, b] of Object.entries(m)) {
+        if (!b || seen.has(a)) continue;
+        seen.add(a);
+        seen.add(b);
+        pairs.push([a, b]);
+      }
+      try {
+        state.settings = await api('settings/pairs', { method: 'PUT', body: { pairs } });
+        state.pairsDraft = null;
+        toast('夜勤のペアを保存しました');
       } catch (err) {
         toast(err.message);
       }
@@ -561,6 +644,21 @@
       state.makePeriod = '';
       render();
     }
+    if (e.target.dataset && e.target.dataset.pair !== undefined) {
+      // 片方を変えたら、相手のユニットも合わせる（前のペアは外れる）
+      const m = { ...pairMap() };
+      const a = e.target.dataset.pair;
+      const b = e.target.value;
+      if (m[a]) delete m[m[a]];
+      delete m[a];
+      if (b) {
+        if (m[b]) delete m[m[b]];
+        m[a] = b;
+        m[b] = a;
+      }
+      state.pairsDraft = m;
+      return render();
+    }
     if (e.target.id === 'cm-years') {
       state.yearsInput = Number(e.target.value);
       render();
@@ -593,6 +691,6 @@
   render();
   load();
   setInterval(() => {
-    if (!state.sheet && !state.person && state.yearsInput == null) load();
+    if (!state.sheet && !state.person && state.yearsInput == null && !state.pairsDraft) load();
   }, 30000);
 })();

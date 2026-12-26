@@ -134,3 +134,7 @@ h1[data-qr] { display: inline-block; padding: 2px 12px; border: 2px dashed trans
 .care-go .care-badge + span { margin-left: 8px !important; }
 
 .langs .lang-link { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+
+/* 夜勤のペアではないユニット（ユニットのアカウントでは開けない） */
+.unit.locked { opacity: .45; filter: grayscale(.7); cursor: not-allowed; box-shadow: none; }
+.unit.locked:hover { transform: none; box-shadow: none; }

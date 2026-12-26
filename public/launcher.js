@@ -70,7 +70,12 @@ function render() {
   $('#units').innerHTML = units
     .map((u) => {
       const own = me.unit === u.id;
-      const role = staff ? '' : `<span class="role">${own ? th('home.own') : '👀 ' + th('home.viewOnly')}</span>`;
+      // ユニットのアカウント：開けるのは自分のユニットと夜勤のペアだけ。ほかは🔒（押せない）
+      if (!staff && u.allowed === false) {
+        return `<span class="unit locked" style="--c:${esc(u.color)}" aria-disabled="true">
+        ${fruitSvg(u)}<span class="name">${esc(u.name)}</span><span class="role">🔒 ${th('home.locked')}</span></span>`;
+      }
+      const role = staff ? '' : `<span class="role">${own ? th('home.own') : '🌙 ' + th('home.pair')}</span>`;
       return `<a class="unit ${own ? 'own' : ''}" style="--c:${esc(u.color)}" href="u/${encodeURIComponent(u.id)}/">
         ${fruitSvg(u)}<span class="name">${esc(u.name)}</span>${role}
         <span class="stat">${u.today ? esc(t('launcher.today', { n: u.today })) : ''}${u.important ? `<span class="badge">⭐ ${u.important}</span>` : ''}</span></a>`;

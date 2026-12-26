@@ -6,7 +6,7 @@
   if (!T) return;
   const first = (sel) => () => document.querySelector(sel);
 
-  const TABS = { el: '.np-tabs', text: 'タブで切りかえます。\n📄 月次報告・🚪 退所者・🔀 ユニット移動・⚙️ 設定' };
+  const TABS = { el: '.np-tabs', text: 'タブで切りかえます。\n📄 月次報告・🚪 退所者・🔀 ユニット移動・🗑 削除記録・⚙️ 設定' };
 
   // 退所者を開いたあと
   const PERSON = [
@@ -67,6 +67,13 @@
     { el: '#cm-years', text: '年数をえらびます。はじめは5年。2年（国の基準）より短くはできません。条例の年数を確かめてから変えてください。' },
     { el: '#cm-years-save', text: '2回押すと保存します。今は押しません。' },
     { el: '.cm-set h3', text: 'いつ・だれが年数を変えたかが、ここに残ります。' },
+    { el: '.cm-pairs', text: '🌙 夜勤のペア：ユニットのアカウントが見られるのは、自分のユニットとペアのユニットだけです。片方をえらぶと、相手も自動で合わせます。「ペアを保存する」を2回押すと決まります。' },
+  ]);
+
+  T.define('care.deleted', [
+    TABS,
+    { el: '#cm-main .np-filter', text: 'ユニットでしぼります。' },
+    { el: first('#cm-main .np-card'), text: 'ユニットで消された記録です。消えずに残っています。だれが・いつ消したか、修正の記録も見られます。ここでは見るだけです。' },
   ]);
 
   T.setup({

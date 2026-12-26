@@ -317,6 +317,16 @@
     </div>
   </dialog>
 
+  <!-- 修正の記録 -->
+  <dialog id="hist-dialog" class="inbox-dialog">
+    <div class="form">
+      <h2 data-i18n="hist.title">✏️ 修正の記録</h2>
+      <p class="sub-hint" style="margin:0" data-i18n="hist.lead">この記録を、いつ・だれが直したかです。直す前の内容も残っています。</p>
+      <div id="hist-list" class="inbox-list"></div>
+      <div class="actions"><button type="button" class="btn btn-gray" id="hist-close" data-i18n="btn.close">✕ 閉じる</button></div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="lang/ja.js"></script>

@@ -274,12 +274,35 @@ function renderNeighborSelect() {
     `<option value="">${esc(t('nb.none'))}</option>` +
     state.units.filter((u) => u.id !== self).map((u) => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
   sel.value = state.neighborUnit;
+  // となりのユニット＝夜勤のペア。ケアマネジャーが「⚙️ 設定」で決めるので、ここでは変えられない
+  sel.disabled = true;
 }
 
 function patientName(id) {
   const p = state.patients.find((x) => x.id === id);
   return p ? p.name : '';
 }
+
+// 修正の記録（だれが・いつ直したか、直す前は何だったか）。新しい修正が上
+function showHistory(n) {
+  const list = [...(n.history || [])].reverse();
+  const field = (k, v) => `<div class="sub">${th(k)}：${esc(v)}</div>`;
+  $('#hist-list').innerHTML =
+    `<article class="note hist-now"><div class="note-head"><span class="tag tag-none">${th('hist.now')}</span></div>${textBlock(n, 'text', 'note-text')}</article>` +
+    list
+      .map((h, i) => {
+        const b = h.before || {};
+        return `<article class="note hist-old">
+          <div class="note-head"><span class="note-time">✏️ ${esc(fmtDateTime(h.at))}</span><span class="tag tag-none">${th('hist.by', { name: h.byName || '—' })}</span><span class="tag tag-none">${th('hist.no', { n: list.length - i })}</span></div>
+          <div class="sub-hint">${th('hist.before')}</div>
+          <div class="note-text">${esc(b.text || '')}</div>
+          ${field('hist.fDate', `${b.date || ''} ${b.time || ''}`)}${field('hist.fCat', catLabel(b.category || ''))}${b.patientId ? field('hist.fPatient', patientName(b.patientId) || '—') : ''}${field('hist.fAuthor', b.author || '—')}${b.important ? `<div class="sub">${th('note.important')}</div>` : ''}${b.media && b.media.length ? field('hist.fMedia', String(b.media.length)) : ''}
+        </article>`;
+      })
+      .join('');
+  $('#hist-dialog').showModal();
+}
+$('#hist-close').addEventListener('click', () => $('#hist-dialog').close());
 
 // 確認の画面（大きいボタンで「はい／いいえ」を選ぶ）
 function askConfirm(message) {
@@ -319,7 +342,7 @@ function noteHtml(n, showPatient, mode = 'normal', nameOverride) {
          ${state.perms.canDelete ? `<button class="btn btn-del" data-del="${n.id}">${th('btn.delete')}</button>` : ''}`
       : mode === 'trash'
         ? `<button class="btn btn-restore" data-nrestore="${n.id}">${th('btn.restore')}</button>
-           <button class="btn btn-del" data-npurge="${n.id}">${th('btn.purge')}</button>`
+           <button class="btn btn-del" data-npurge="${n.id}">${th('btn.hide')}</button>`
         : '';
   return `
     <article class="note ${n.important ? 'important' : ''}">
@@ -334,7 +357,7 @@ function noteHtml(n, showPatient, mode = 'normal', nameOverride) {
       ${textBlock(n, 'text', 'note-text')}
       ${n.media.length ? `<div class="media-grid">${mediaHtml(n.media, false)}</div>` : ''}
       <div class="note-foot">
-        <span>${n.author ? th('note.author', { name: n.author }) : ''}</span>
+        <span>${n.author ? th('note.author', { name: n.author }) : ''}${n.history && n.history.length ? ` <button type="button" class="btn-hist" data-hist="${n.id}">${th('hist.button', { n: n.history.length })}</button>` : ''}</span>
         <span class="actions">${buttons}</span>
       </div>
     </article>`;
@@ -847,7 +870,7 @@ async function loadTrash() {
             <div class="sub">${th('trash.deletedOnNote', { date: fmtDateTime(e.deletedAt) })}${sep}${daysLeft(e.expiresAt)}</div></div>
           <div class="actions">
             <button class="btn btn-restore" data-erestore="${e.id}">${th('btn.restore')}</button>
-            <button class="btn btn-del" data-epurge="${e.id}">${th('btn.purge')}</button>
+            <button class="btn btn-del" data-epurge="${e.id}">${th('btn.hide')}</button>
           </div>
         </div></div>`;
     }
@@ -1160,9 +1183,9 @@ document.addEventListener('click', async (e) => {
       toast(t('toast.restored'));
       refresh();
     } else if ((b = closest('[data-epurge]'))) {
-      if (!(await askConfirm(t('event.confirmPurge')))) return;
+      if (!(await askConfirm(t('event.confirmHide')))) return;
       await api(`events/${b.dataset.epurge}/purge`, { method: 'DELETE' });
-      toast(t('toast.purged'));
+      toast(t('toast.hidden'));
       refresh();
     }
   } catch (err) {
@@ -1245,14 +1268,16 @@ document.addEventListener('click', async (e) => {
     }
   };
   let b;
-  if ((b = closest('[data-edit]'))) {
+  if ((b = closest('[data-hist]'))) {
+    try { showHistory(await api('notes/' + b.dataset.hist)); } catch (err) { toast(err.message); }
+  } else if ((b = closest('[data-edit]'))) {
     try { openNoteForm(await api('notes/' + b.dataset.edit)); } catch (err) { toast(err.message); }
   } else if ((b = closest('[data-del]'))) {
     if (await askConfirm(t('note.confirmTrash'))) run(() => api('notes/' + b.dataset.del, { method: 'DELETE' }), t('toast.trashed'));
   } else if ((b = closest('[data-nrestore]'))) {
     run(() => api(`notes/${b.dataset.nrestore}/restore`, { method: 'POST' }), t('toast.restored'));
   } else if ((b = closest('[data-npurge]'))) {
-    if (await askConfirm(t('note.confirmPurge'))) run(() => api(`notes/${b.dataset.npurge}/purge`, { method: 'DELETE' }), t('toast.purged'));
+    if (await askConfirm(t('note.confirmHide'))) run(() => api(`notes/${b.dataset.npurge}/purge`, { method: 'DELETE' }), t('toast.hidden'));
   } else if ((b = closest('[data-prestore]'))) {
     run(() => api(`patients/${b.dataset.prestore}/restore`, { method: 'POST' }), t('toast.restored'));
   } else if ((b = closest('[data-ppurge]'))) {

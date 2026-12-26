@@ -1,6 +1,6 @@
 /* ケアマネジャーのページ（home.css・nurse.css の上に重ねる） */
-.cm .np-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 480px) { .cm .np-tab { font-size: .85rem; } }
+.cm .np-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 520px) { .cm .np-tab { font-size: .78rem; padding-left: 1px; padding-right: 1px; } .cm .np-tab .ic { font-size: 1.25rem; } }
 .cm-make { padding-top: 10px; }
 .cm-makerow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .cm-makerow select { flex: 1 1 160px; width: auto; }
@@ -63,3 +63,8 @@
 /* 保存期間（🔒） */
 .cm-lock { color: #6a4b00; background: #fff8e1; border: 2px solid #ffd54f; border-radius: 12px; padding: 8px 12px; font-weight: 700; }
 .cm-log { margin: 6px 0 0; padding-left: 1.2em; line-height: 1.8; }
+
+/* 夜勤のペア */
+.cm-prow { display: grid; grid-template-columns: minmax(90px, auto) auto 1fr; align-items: center; gap: 8px; margin: 8px 0; }
+.cm-parrow { font-weight: 800; color: #5b6676; }
+.cm-pairs .np-input { min-height: 46px; }

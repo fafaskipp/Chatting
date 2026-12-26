@@ -335,7 +335,11 @@ async function handleApi(req, res, url, unit, apiPath) {
   }
   // ほかのユニットが書きたす記録：書いた人は自動でそのユニットの名前（例：かきの木）
   if (perms.addOnly && parts[1] === 'notes') body.author = me.name;
-  return sendJson(res, 200, store.handle(method, apiPath, url.searchParams, body, { by: me.id }));
+  // ユニットの「となりのユニット」は、ケアマネジャーが決めた夜勤のペア（ユニットの画面からは変えない）
+  if (resource === 'settings' && method === 'PUT') delete body.neighborUnit;
+  const result = store.handle(method, apiPath, url.searchParams, body, { by: me.id, byName: me.name });
+  if (resource === 'settings') return sendJson(res, 200, { ...result, neighborUnit: archive.pairOf(unit.id), pairFixed: true });
+  return sendJson(res, 200, result);
 }
 
 // ---------- ケアマネジャー（/api/care/...） ----------
@@ -375,8 +379,11 @@ async function handleCare(req, res, url, parts, me) {
   }
   if (resource === 'settings') {
     if (method === 'GET') return ok(archive.getSettings());
+    if (method === 'PUT' && id === 'pairs') return ok(archive.setPairs(body.pairs, me));
     if (method === 'PUT') return ok(archive.setSettings(body, me));
   }
+  // 消された記録（ユニットのゴミ箱にあるもの、30日すぎて画面から消えたもの）。ケアマネジャーは見るだけ
+  if (resource === 'deleted' && method === 'GET') return ok(deletedRecords(url.searchParams.get('unit') || ''));
   if (resource === 'residents' && method === 'GET') return ok({ units: careUnits(true) });
   if (resource === 'move' && method === 'POST') return ok(archive.moveResident(body.from, body.patientId, body.to, body.slot));
   if (resource === 'reports') {
@@ -389,6 +396,29 @@ async function handleCare(req, res, url, parts, me) {
     if (method === 'POST' && action === 'read') return ok(reports.markRead(id, me));
   }
   return sendJson(res, 404, { error: '見つかりません', code: 'notFound' });
+}
+
+// 消された記録の一覧（ケアマネジャー）。記録は消えず、ここで見られる
+function deletedRecords(unitId) {
+  const out = [];
+  for (const u of units.values()) {
+    if (unitId && u.id !== unitId) continue;
+    const name = u.store.db.settings.unitName || u.cfg.name;
+    const who = (pid) => {
+      const p = pid && u.store.db.patients.find((x) => x.id === pid);
+      return p ? p.name : '';
+    };
+    for (const n of u.store.db.notes) {
+      if (!n.deletedAt || n.deletedWithPatient) continue;
+      out.push({ kind: 'note', unit: u.id, unitName: name, color: u.cfg.color, id: n.id, date: n.date, time: n.time, category: n.category, important: n.important, patient: who(n.patientId), author: n.author, text: n.text, media: (n.media || []).length, deletedAt: n.deletedAt, deletedBy: n.deletedBy || '', hiddenAt: n.hiddenAt || null, history: n.history || [] });
+    }
+    for (const e of u.store.db.events) {
+      if (!e.deletedAt || e.deletedWithPatient) continue;
+      out.push({ kind: 'event', unit: u.id, unitName: name, color: u.cfg.color, id: e.id, date: e.date, time: e.time, category: '予定', patient: who(e.patientId), author: '', text: e.title + (e.memo ? '\n' + e.memo : ''), media: 0, deletedAt: e.deletedAt, deletedBy: e.deletedBy || '', hiddenAt: e.hiddenAt || null, history: [] });
+    }
+  }
+  out.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)));
+  return { items: out.slice(0, 500), total: out.length, units: [...units.values()].map((u) => ({ id: u.id, name: u.store.db.settings.unitName || u.cfg.name, color: u.cfg.color })) };
 }
 
 // ユニットごとの、空いている枠と入所中の人
@@ -407,8 +437,9 @@ function careUnits(withPeople) {
 // ---------- サーバー ----------
 
 // 全ユニットの名前と、きょうの記録の数（ユニットえらびの画面で使う）
-function unitList() {
+function unitList(me) {
   const today = localDate();
+  const pair = me && me.role === 'unit' ? archive.pairOf(me.unit) : '';
   return [...units.values()].map((u) => {
     const notes = u.store.db.notes.filter((n) => !n.deletedAt && n.date === today);
     return {
@@ -418,6 +449,9 @@ function unitList() {
       shape: u.cfg.shape,
       today: notes.length,
       important: notes.filter((n) => n.important).length,
+      // ユニットのアカウント：開けるのは自分とペアだけ（ほかは鍵のマーク）
+      allowed: !me || me.role !== 'unit' || u.id === me.unit || u.id === pair,
+      pair: Boolean(pair) && u.id === pair,
     };
   });
 }
@@ -504,7 +538,7 @@ const server = http.createServer(async (req, res) => {
     if (am && req.method === 'PUT') return sendJson(res, 200, auth.adminUpdate(me, am[1], await readJson(req)));
 
     // ユニットえらび（ホーム）用
-    if (p === '/api/units' && req.method === 'GET') return sendJson(res, 200, unitList());
+    if (p === '/api/units' && req.method === 'GET') return sendJson(res, 200, unitList(me));
     if (p === '/api/overview' && req.method === 'GET') return sendJson(res, 200, overview(me));
     // 看護師のページ（看護師アカウントだけ）：チェックリスト・メモ・履歴。データは data/nurse/ だけに入る
     if (p === '/nurse.html' && me.role !== 'nurse') {
@@ -536,6 +570,12 @@ const server = http.createServer(async (req, res) => {
       const unit = units.get(decodeURIComponent(m[1]));
       if (!unit) return sendJson(res, 404, { error: '見つかりません', code: 'notFound' });
       const rest = m[2] || '/';
+      // ユニットのアカウントが開けるのは、自分のユニットと、夜勤のペアのユニットだけ（看護師・ケアマネジャーは全部）
+      if (me.role === 'unit' && me.unit !== unit.id && archive.pairOf(me.unit) !== unit.id) {
+        if (rest.startsWith('/api/') || rest.startsWith('/uploads/')) return sendJson(res, 403, { error: 'このユニットは見られません（夜勤のペアではありません）', code: 'notPair' });
+        res.writeHead(302, { Location: `/u/${me.unit}/`, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       if (!m[2]) {
         res.writeHead(301, { Location: `/u/${unit.id}/${url.search}` });
         return res.end();
@@ -636,6 +676,7 @@ archive = createArchive({
   reportExists: (month) => Boolean(reports && reports.hasMonth(month)),
 });
 archive.migrateOldTrash();
+archive.seedPairs();
 reports = createReports({ dataDir: DATA_DIR, units, archive, visitRe: VISIT_RE });
 
 const translator = createTranslator({ stores: () => [...units.values()].map((u) => u.store), rootDir: __dirname });
