@@ -11,11 +11,15 @@ function render() {
   renderLangs(render);
   $('#next-label').textContent = t('acct.next', { n: MIN });
   if (!me) return;
-  $('#who').innerHTML = `<a class="btn sub" href="${me.role === 'unit' ? `/u/${encodeURIComponent(me.unit)}/` : '/'}">${th('acct.back')}</a>
+  // はじめのパスワードのまま：ほかの画面へは行けないので「もどる」は出さず、ログアウトだけ
+  $('#who').innerHTML = me.mustChange
+    ? `<span class="me">👤 ${th('home.who', { name: me.name })}</span><button type="button" class="btn sub" id="first-logout">${th('auth.logout')}</button>`
+    : `<a class="btn sub" href="${homeOf(me)}">${th('acct.back')}</a>
     <span class="me">👤 ${th('home.who', { name: me.name })}</span>`;
+  $('#first').hidden = !me.mustChange;
   $('#own-id').textContent = t('acct.ownHint', { id: me.id });
   $('#admin').innerHTML =
-    me.role === 'care'
+    me.role === 'care' && !me.mustChange
       ? `<div class="card"><h2>${th('acct.all')}</h2><p class="lead">${th('acct.allHint')}</p>${list
           .map(
             (a) => `<form class="acct" data-id="${esc(a.id)}" autocomplete="off">
@@ -29,6 +33,7 @@ function render() {
       : '';
 }
 
+const homeOf = (a) => (a.role === 'unit' ? `/u/${encodeURIComponent(a.unit)}/` : '/');
 async function load() {
   me = await rootApi('me');
   if (me.role === 'care') list = await rootApi('accounts');
@@ -42,9 +47,12 @@ $('#own').addEventListener('submit', async (e) => {
   err.hidden = true;
   try {
     if (f.next.value !== f.again.value) throw new Error(t('acct.mismatch'));
+    const wasFirst = me && me.mustChange;
     me = await rootApi('me/password', { method: 'PUT', body: { current: f.current.value, next: f.next.value } });
     f.reset();
     toast(t('acct.changed'));
+    // はじめての変更のあとは、そのまま自分の画面へ
+    if (wasFirst) return setTimeout(() => (location.href = homeOf(me)), 900);
     await load();
   } catch (ex) {
     err.textContent = ex.message;
@@ -63,6 +71,12 @@ $('#admin').addEventListener('submit', async (e) => {
   } catch (ex) {
     toast(ex.message);
   }
+});
+
+document.addEventListener('click', async (e) => {
+  if (e.target.id !== 'first-logout') return;
+  await fetch('/api/logout', { method: 'POST' }).catch(() => {});
+  location.href = '/login.html';
 });
 
 I18N.init();

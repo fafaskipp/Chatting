@@ -13,7 +13,7 @@ Membuka aplikasi selalu ke **halaman login**: pilih tombol akun, lalu ketik pass
 | Nurse (看護師) | `nurse` | `nurse` | halaman semua unit + 🩺 看護師ページ |
 | Care manager (ケアマネジャー, admin) | `care` | `care` | halaman semua unit |
 
-**Password awal mudah ditebak — gantilah.** Aplikasi menampilkan pengingat kuning sampai diganti (minimal 4 karakter).
+**Password awal wajib diganti.** Saat login pertama dengan password awal (atau setelah care manager mereset password), akun langsung dibawa ke halaman ganti password dan tidak bisa membuka halaman atau data lain sampai password diganti (diperiksa server). Password baru minimal 4 karakter dan tidak boleh sama dengan ID login. Server demo (`KAIGO_DEMO=1`) melewati aturan ini supaya data dummy bisa diisi.
 
 Hak akses (diperiksa di **server**, bukan hanya disembunyikan di layar):
 
@@ -114,7 +114,7 @@ Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya s
 - **Versi lama halaman perawat** (hitungan BAB, aturan sembelit, dll.) sudah diganti. Saat server versi ini pertama kali jalan, data lamanya dipindahkan ke `data/nurse/archive-old-page-<tanggal>/` (tidak dipakai lagi; boleh dihapus manual kalau sudah yakin).
 - **Data demo (terpisah dari data asli)**: jalankan server demo di folder dan port lain, lalu isi:
   ```
-  DATA_DIR=data-demo PORT=3001 node server.js        (Windows: set DATA_DIR=data-demo&& set PORT=3001&& node server.js)
+  KAIGO_DEMO=1 DATA_DIR=data-demo PORT=3001 node server.js        (Windows: set KAIGO_DEMO=1&& set DATA_DIR=data-demo&& set PORT=3001&& node server.js)
   node tools/seed-demo.js --url http://localhost:3001
   node tools/seed-nurse-demo.js --url http://localhost:3001
   ```
@@ -133,7 +133,7 @@ Hanya untuk akun **nurse** (care manager dan akun unit diarahkan ke halamannya s
 ## 🧪 Data dummy (server demo terpisah)
 
 ```bash
-DATA_DIR=data-demo PORT=3001 node server.js          # server demo (folder & port terpisah)
+KAIGO_DEMO=1 DATA_DIR=data-demo PORT=3001 node server.js          # server demo (folder & port terpisah)
 node tools/seed-demo.js --url http://localhost:3001        # 8 unit × 5 penghuni, catatan, agenda, foto
 node tools/seed-nurse-demo.js --url http://localhost:3001  # tugas & memo perawat
 node tools/seed-care-demo.js --url http://localhost:3001   # care manager: 4 退所者 (catatan, foto, video, catatan perawat), 1 di tempat sampah, laporan bulan lalu & bulan ini

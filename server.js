@@ -18,6 +18,8 @@ const { createReports } = require('./lib/reports');
 const SCHEMAS = require('./lib/schemas');
 
 const PORT = Number(process.env.PORT) || 3000;
+// デモ用のサーバーだけ：はじめのパスワードのままでも使える（本番では使わない）
+const ALLOW_DEFAULT_PW = process.env.KAIGO_DEMO === '1';
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
@@ -494,7 +496,9 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       const r = auth.login(body.id, body.password);
       res.setHeader('Set-Cookie', r.cookie);
-      return sendJson(res, 200, { account: r.account, home: r.account.role === 'unit' ? `/u/${r.account.unit}/` : '/' });
+      // はじめのパスワード（IDと同じ）のままなら、まずパスワードを変える画面へ
+      const home = r.account.mustChange && !ALLOW_DEFAULT_PW ? '/account.html?first=1' : r.account.role === 'unit' ? `/u/${r.account.unit}/` : '/';
+      return sendJson(res, 200, { account: r.account, home });
     }
     // サーバーを起動した時刻（古い画面が、自分で読みなおすため。ログイン前でも使う）
     if (p === '/api/started' && req.method === 'GET') return sendJson(res, 200, { started: SERVER_STARTED });
@@ -519,6 +523,12 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
+    // はじめのパスワードのままの人は、パスワードを変えるまで、ほかの画面・記録を開けない（サーバーで止める）
+    if (me.mustChange && !ALLOW_DEFAULT_PW && !isAsset && !['/account.html', '/api/me', '/api/me/password', '/api/logout'].includes(p)) {
+      if (isApi) return sendJson(res, 403, { error: '先にパスワードを変えてください', code: 'mustChange' });
+      res.writeHead(302, { Location: '/account.html?first=1', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     if (p === '/api/me' && req.method === 'GET') return sendJson(res, 200, me);
     // マニュアル（docs/ の HTML・PDF）。ログインした人だけ。紙に印刷しなくても、アプリの中で読める
     if (p === '/manual' || p === '/manual/') {

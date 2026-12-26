@@ -1,7 +1,7 @@
 // 看護師ページのためしのデータ（ダミー）を入れる — 本番のデータとは別のサーバーで使う
 //   1) ためし用のサーバーを、別のフォルダ・別のポートで起動する
-//        Windows:  set DATA_DIR=data-demo&& set PORT=3001&& node server.js
-//        Linux:    DATA_DIR=data-demo PORT=3001 node server.js
+//        Windows:  set KAIGO_DEMO=1&& set DATA_DIR=data-demo&& set PORT=3001&& node server.js
+//        Linux:    KAIGO_DEMO=1 DATA_DIR=data-demo PORT=3001 node server.js
 //   2) 利用者を入れる：  node tools/seed-demo.js --url http://localhost:3001
 //   3) 看護のデータ：    node tools/seed-nurse-demo.js --url http://localhost:3001 [--password nurse]
 // ・まちがえて本番（ポート 3000）に入れないよう、3000 には --force がないと入れない
