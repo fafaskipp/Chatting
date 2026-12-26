@@ -146,3 +146,5 @@ h1[data-qr] { display: inline-block; padding: 2px 12px; border: 2px dashed trans
 /* 📖 マニュアルのタイル（ユニットの一覧のいちばん最後） */
 .unit.manual-tile { --c: #78909c; }
 .manual-ic { font-size: 3rem; line-height: 1; margin: 6px 0 4px; }
+.unit.fb-tile { --c: #ef6c00; }
+.unit .badge.fb-badge { background: #1e88e5; color: #fff; margin-left: 0; }

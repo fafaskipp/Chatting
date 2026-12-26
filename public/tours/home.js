@@ -5,6 +5,7 @@
   if (!T) return;
   T.define('home', [
     { el: () => document.querySelector('#units .unit'), text: 'tour.h.units', wait: 2500 },
+    { el: '.fb-tile', text: 'tour.h.fb' },
     { el: '#nurse-link > a', text: 'tour.h.staff' },
     { el: '#staff > *', text: 'tour.h.week' },
     { el: '.langs', text: 'tour.h.langs' },

@@ -15,6 +15,7 @@ const PAGES = {
   'home.js': ['launcher.html', 'launcher.js', 'home-common.js'],
   'nurse.js': ['nurse.html', 'nurse.js'],
   'care.js': ['care.html', 'care.js'],
+  'feedback.js': ['feedback.html', 'feedback.js'],
 };
 
 let problems = 0;

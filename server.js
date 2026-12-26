@@ -15,6 +15,7 @@ const { createNurseStorage } = require('./lib/nurse-storage');
 const { openDatabase, sqliteVersion, nodeSupported } = require('./lib/sqlite-db');
 const { createArchive } = require('./lib/archive');
 const { createReports } = require('./lib/reports');
+const { createFeedback } = require('./lib/feedback');
 const SCHEMAS = require('./lib/schemas');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -547,6 +548,11 @@ const server = http.createServer(async (req, res) => {
     const am = /^\/api\/accounts\/([a-z0-9_-]+)$/.exec(p);
     if (am && req.method === 'PUT') return sendJson(res, 200, auth.adminUpdate(me, am[1], await readJson(req)));
 
+    // ご意見ボックス（だれでも書ける・投票・コメント。状態を変える・非表示はケアマネジャーだけ）
+    if (p === '/api/feedback' || p.startsWith('/api/feedback/')) {
+      const body = req.method === 'POST' || req.method === 'PUT' ? await readJson(req) : {};
+      return sendJson(res, 200, feedback.handle(req.method, p.split('/').filter(Boolean).slice(2), body, me));
+    }
     // ユニットえらび（ホーム）用
     if (p === '/api/units' && req.method === 'GET') return sendJson(res, 200, unitList(me));
     if (p === '/api/overview' && req.method === 'GET') return sendJson(res, 200, overview(me));
@@ -688,6 +694,14 @@ archive = createArchive({
 archive.migrateOldTrash();
 archive.seedPairs();
 reports = createReports({ dataDir: DATA_DIR, units, archive, visitRe: VISIT_RE });
+// ご意見ボックス（data/feedback/）。全ユニット・看護師・ケアマネジャーで、アプリへの意見を出し合う
+const feedback = createFeedback({
+  dataDir: DATA_DIR,
+  unitInfo: (id) => {
+    const u = units.get(id);
+    return u ? { name: u.store.db.settings.unitName || u.cfg.name, color: u.cfg.color } : null;
+  },
+});
 
 const translator = createTranslator({ stores: () => [...units.values()].map((u) => u.store), rootDir: __dirname });
 translator.start();
@@ -698,6 +712,7 @@ function closeAll() {
   for (const u of units.values()) u.database.close();
   nurse.close();
   archive.close();
+  feedback.close();
   if (reports) reports.close();
   auth.close();
 }
@@ -716,6 +731,7 @@ process.on('SIGHUP', shutdown); // Windows でウィンドウを閉じたとき
 function housekeeping() {
   for (const u of units.values()) u.housekeeping();
   nurse.housekeeping();
+  feedback.dailyBackup();
   try {
     archive.purgeExpired();
   } catch (err) {

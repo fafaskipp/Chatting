@@ -144,7 +144,7 @@ Semua teks dummy diawali 【デモ】. Port 3000 (server sungguhan) ditolak kecu
 
 - **Unit → ⚙️ 管理**: tiap penghuni punya tombol **🚪 退所**. Slot jadi kosong, lalu semua catatan, agenda, foto/video penghuni itu **dipindahkan** ke `data/archive/` (tidak dihapus). Unit tidak bisa melihatnya lagi. Tombol **🗑 削除** hanya muncul untuk penghuni yang belum punya catatan/agenda sama sekali (salah daftar) → masuk tempat sampah unit 30 hari seperti biasa.
 - **Halaman perawat**: saat 退所, tugas checklist yang masih jalan otomatis diakhiri dengan alasan 「退所」. Di tab メモ/履歴 penghuni itu tampil dengan pemberitahuan bahwa datanya sudah pindah ke care manager (isi tidak ditampilkan).
-- **Care manager** (akun `care`, tombol 🗂 di home) punya 3 tab:
+- **Care manager** (akun `care`, tombol 🗂 di home) punya tab berikut (ditambah **💬 ご意見**, lihat bagian ご意見ボックス di bawah):
   - **📄 月次報告** — laporan bulanan otomatis setiap tanggal 1 untuk bulan sebelumnya (kalau server mati, dibuat saat server jalan lagi), mulai dari bulan pertama versi ini dipasang. Laporan tahunan (年度, April–Maret) dibuat 1 April dari 12 laporan bulanan: 1 halaman ringkasan + 1 halaman per unit. Isinya hanya angka ringkas per unit dan per penghuni (catatan, 重要, ヒヤリ・事故, 受診 dari kalender, foto, 退所). Data perawat tidak masuk. Angka dibekukan saat dibuat; 「作り直す」 membuat versi baru, versi lama tetap ada. Bulan lama juga bisa dibuat manual. Disimpan selamanya di `data/reports/`. Tombol **📄 開く（印刷）** membuka laporan seperti melihat PDF (halaman A4 putih di atas latar abu-abu, di HP otomatis diperkecil) dengan tombol **🖨 印刷する** dan **⬇ PDF** di atas. Tampilan ini dibuat dari angka yang dibekukan, jadi laporan lama juga tampil dengan desain baru tanpa mengubah angkanya.
   - **🚪 退所者** — daftar penghuni keluar dari semua unit + ukuran data. Per orang: catatan unit (per tahun → bulan), catatan perawat (hanya baca), galeri foto & video (tanda 「看護」 untuk foto perawat) yang bisa dihapus per pilihan atau semua. **🏠 再入所** mengembalikan semua data ke slot kosong (unit mana saja). **🗑 すべて削除** (tekan 2 kali) → tempat sampah care manager; dihapus permanen setelah 30 hari **dan** setelah laporan bulanan untuk bulan 退所 itu ada (kalau belum ada, menunggu).
   - **🔀 ユニット移動** — memindahkan penghuni aktif beserta seluruh datanya (termasuk catatan perawat) ke unit lain.
@@ -152,6 +152,19 @@ Semua teks dummy diawali 【デモ】. Port 3000 (server sungguhan) ditolak kecu
 - Sebelum setiap 退所 / 再入所 / pindah unit, server otomatis membuat backup `move-<tanggal-jam>-….db` di folder `backups/` masing-masing (40 terakhir disimpan).
 - **Pindah dari versi lama**: penghuni yang dulu "dihapus" dan masih ada di tempat sampah unit (dan punya catatan) otomatis dipindahkan ke daftar 退所者 saat server versi ini pertama kali jalan (backup dibuat dulu).
 - **PDF**: dibuat dengan browser yang sudah ada di komputer server, tanpa internet — Windows: Microsoft Edge (sudah terpasang), Raspberry Pi/Linux: Chromium. Kalau tidak ditemukan, laporan disimpan sebagai HTML (bisa dibuka lalu dicetak). Lokasi browser lain bisa ditentukan dengan variabel `KAIGO_PDF_BROWSER`.
+
+## 💬 ご意見ボックス (kotak saran, `/feedback.html`)
+
+Tempat semua unit menyampaikan **masalah, harapan, dan keinginan tentang aplikasi**. Tujuannya mengumpulkan aspirasi setiap unit, bukan adu jumlah suara.
+
+- **Masuk dari home**: kotak **💬 ご意見ボックス** di sebelah 📖 マニュアル (semua akun: unit, perawat, care manager). Angka biru = saran yang masih berstatus 受付.
+- **Menulis**: pilih jenis **😣 困りごと** (masalah) / **🙏 希望** (harapan) / **💡 要望** (keinginan), tulis judul (maks. 60 huruf) dan detail (boleh kosong). Di atas ada 3 aturan: jangan tulis nama/nomor kamar penghuni, jangan menyalahkan orang, nama penulis tidak tampil (yang tampil hanya nama unit, atau 看護師 / ケアマネジャー).
+- **Daftar**: kartu dengan jenis, status, garis setuju/tidak setuju, asal unit, jumlah komentar, dan tanda 新着 kalau ada yang baru. Bisa disaring per status (kotak angka di atas) dan per jenis, dicari, dan diurutkan (paling ramai / terbaru / paling banyak setuju). Daftar diperbarui sendiri tiap ±10 detik.
+- **👍 賛成 / 👎 反対**: satu akun satu suara, bisa diganti atau dibatalkan (tekan lagi). Karena satu unit memakai satu akun bersama, suara dihitung **per unit** (maksimal 10: 8 unit + perawat + care manager).
+- **Diskusi**: buka kartu → komentar gaya chat. Siapa saja boleh berkomentar berkali-kali; komentar sendiri di kanan (hijau), care manager berwarna coklat, perubahan status tampil di tengah. Ctrl+Enter juga mengirim.
+- **Care manager**: tab baru **💬 ご意見** di `/care.html` (dengan angka merah untuk saran 受付). Di dalam saran ada kotak **📋 状態を変える**: 受付 → 検討中 → 承認 → 対応中 → 完了, atau **却下** (alasan wajib). Catatan/alasan muncul di diskusi. Hanya care manager yang bisa mengubah status (server menolak akun lain: 403 `careOnly`). Saran atau komentar yang melanggar aturan bisa **🙈 非表示** (tidak dihapus, bisa dikembalikan; unit lain hanya melihat 「非表示になりました」).
+- **Data**: `data/feedback/feedback.db` (tabel `items`, `votes`, `comments`), backup harian `data/feedback/backups/feedback-YYYY-MM-DD.db` (30 hari). Tidak ada data penghuni di sini. ID akun tidak pernah dikirim ke layar.
+- **Belum ada**: tombol cetak untuk rapat leader (akan dibuat nanti).
 
 ## 😀 Ikon menu (emoji) di Raspberry Pi / Linux
 Ikon menu (📅 👤 ⚙️ …) adalah emoji. Raspberry Pi OS dan sebagian Linux tidak punya font emoji berwarna, jadi dulu ikonnya kosong atau berupa kotak. Sekarang aplikasi membawa font emoji kecil sendiri (`public/fonts/kaigo-emoji.woff2`, subset Noto Color Emoji, lisensi SIL OFL 1.1, ±70 KB) dan `public/emoji.js` memakainya **hanya** di perangkat yang tidak bisa menampilkan emoji berwarna; iPad, Windows, dan Android tetap memakai emoji bawaannya. Tanpa internet.
@@ -185,6 +198,7 @@ Semua data ada di folder **`data/`**, dalam database **SQLite** yang sudah ada d
 | `data/units/<id>/uploads/` | foto dan video unit itu |
 | `data/nurse/kaigo.db` | halaman perawat (tabel `tasks`, `memos`, `categories`, `task_done`, `audit_log`, `settings`, `meta`) |
 | `data/system.db` | akun login dan sesi (tabel `accounts`, `sessions`) |
+| `data/feedback/feedback.db` | 💬 ご意見ボックス (tabel `items`, `votes`, `comments`) |
 | `…/backups/kaigo-YYYY-MM-DD.db`, `data/backups/system-YYYY-MM-DD.db` | backup harian otomatis, 30 hari |
 
 Selama server berjalan ada juga file `*.db-wal` dan `*.db-shm`. File itu bagian dari database, jangan dihapus.

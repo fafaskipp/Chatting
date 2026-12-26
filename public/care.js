@@ -5,7 +5,7 @@
 // ・どちらも保存期間（⚙️ 設定、はじめは5年）がすぎるまでは押せない
 // ・大事な操作（すべて削除・写真の削除）は、2回押す
 (function () {
-  const TABS = { reports: '月次報告', archive: '退所者', move: 'ユニット移動', deleted: '削除記録', settings: '設定' };
+  const TABS = { reports: '月次報告', feedback: 'ご意見', archive: '退所者', move: 'ユニット移動', deleted: '削除記録', settings: '設定' };
   const REASONS = { healed: '治癒', stopped: '中止', period: '期間終了', discharged: '退所' };
   const ARM_MS = 3500;
   const WEEK = '日月火水木金土';
@@ -459,12 +459,24 @@
     const unread = state.reports ? state.reports.unread : 0;
     $('#cm-rbadge').hidden = !unread;
     $('#cm-rbadge').textContent = unread;
+    // 💬 ご意見：ご意見ボックスの画面（/feedback.html?embed=1）を中に出す。描き直しで読みこみ直さないよう、別の場所に1回だけ作る
+    const fbTab = state.tab === 'feedback';
+    $('#cm-main').hidden = fbTab;
+    $('#cm-fb').hidden = !fbTab;
+    if (fbTab && !$('#cm-fb iframe')) $('#cm-fb').innerHTML = '<iframe src="/feedback.html?embed=1" title="ご意見ボックス"></iframe>';
+    $('#cm-fbadge').hidden = !state.fbNew;
+    $('#cm-fbadge').textContent = state.fbNew || '';
+    if (fbTab) return;
     $('#cm-main').innerHTML = state.tab === 'reports' ? reportsView() : state.tab === 'archive' ? archiveView() : state.tab === 'settings' ? settingsView() : state.tab === 'deleted' ? deletedView() : moveView();
   }
   async function load() {
     try {
       const [reports, archive, residents, settings, deleted] = await Promise.all([api('reports'), api('archive'), api('residents'), api('settings'), api('deleted')]);
       Object.assign(state, { reports, archive, residents, settings, deleted });
+      // ご意見ボックスで、まだ「受付」のままの数（タブの赤い数字）
+      try {
+        state.fbNew = (await (await fetch('/api/feedback', { cache: 'no-store' })).json()).newCount || 0;
+      } catch {}
       if (state.person && !archive.people.some((p) => p.id === state.person.id && !p.cmDeletedAt)) state.person = null;
     } catch (err) {
       toast(err.message);
@@ -691,6 +703,6 @@
   render();
   load();
   setInterval(() => {
-    if (!state.sheet && !state.person && state.yearsInput == null && !state.pairsDraft) load();
+    if (!state.sheet && !state.person && state.yearsInput == null && !state.pairsDraft && state.tab !== 'feedback') load();
   }, 30000);
 })();

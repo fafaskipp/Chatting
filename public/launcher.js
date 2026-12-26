@@ -50,6 +50,7 @@ function weekHtml() {
 }
 
 let careUnread = 0; // ケアマネジャー：まだ開いていない報告の数
+let fbNew = 0; // ご意見ボックス：まだ「受付」のままのご意見の数
 
 function render() {
   I18N.applyStatic();
@@ -84,7 +85,11 @@ function render() {
     .join('') +
     // いちばん最後に「📖 マニュアル」のタイル（ユニットと同じ形。押すと別のタブで開く）
     `<a class="unit manual-tile" href="/manual" target="_blank" rel="noopener">
-        <span class="manual-ic" aria-hidden="true">📖</span><span class="name">${th('btn.manualShort')}</span><span class="role">${th('home.manualSub')}</span></a>`;
+        <span class="manual-ic" aria-hidden="true">📖</span><span class="name">${th('btn.manualShort')}</span><span class="role">${th('home.manualSub')}</span></a>` +
+    // そのとなりに「💬 ご意見ボックス」（アプリへの困りごと・希望・要望を全ユニットで出し合う）
+    `<a class="unit fb-tile" href="/feedback.html">
+        <span class="manual-ic" aria-hidden="true">💬</span><span class="name">${th('home.fbName')}</span><span class="role">${th('home.fbSub')}</span>
+        <span class="stat">${fbNew ? `<span class="badge fb-badge">${th('home.fbNew', { n: fbNew })}</span>` : ''}</span></a>`;
   // 看護のページ（全ユニットの処置・排便）への入り口
   $('#nurse-link').innerHTML = me.role === 'nurse'
     ? `<a class="nurse-go" href="nurse.html"><span class="emoji" aria-hidden="true">🩺</span><span><b>${th('nurse.titlePlain')}</b><small>${th('nurse.homeLead')}</small></span><span aria-hidden="true">›</span></a>`
@@ -100,6 +105,7 @@ async function load() {
     units = await rootApi('units');
     if (me.role !== 'unit') week = await rootApi('overview');
     if (me.role === 'care') careUnread = (await rootApi('care/reports')).unread;
+    fbNew = (await rootApi('feedback').catch(() => ({ newCount: 0 }))).newCount;
   } catch {
     units = [];
   }

@@ -102,3 +102,7 @@
   .cm-prow { grid-template-columns: 1fr; gap: 4px; }
   .cm-parrow { display: none; }
 }
+
+/* 💬 ご意見タブ（ご意見ボックスの画面をそのまま中に出す） */
+.cm-fb { margin: 0 -4px; }
+.cm-fb iframe { display: block; width: 100%; height: calc(100dvh - 150px); min-height: 520px; border: none; border-radius: 16px; background: transparent; }
