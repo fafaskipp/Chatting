@@ -203,7 +203,6 @@ async def unit_shots(br):
     # ---- 管理 ----
     await p.click('nav [data-view="manage"]')
     await p.wait_for_timeout(700)
-    await shot(p, 'u-manage', [('#unit-form', 1)], clip=['#unit-form'], pad=20, maxh=700)
     await p.evaluate("document.querySelector('#slot-list').scrollIntoView({block:'start'})")
     await shot(p, 'u-slots', [('#slot-list > *', 1), ('[data-pleave]', 2)], clip=['#slot-list'], pad=20, maxh=700)
     await p.evaluate("document.querySelector('#pw-form').scrollIntoView({block:'center'})")

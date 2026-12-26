@@ -100,8 +100,7 @@
   ]);
 
   T.define('unit.manage', [
-    { el: '#unit-form', text: 'tour.u.mUnit', title: 'tour.u.mTitle' },
-    { el: '#slot-hint', text: 'tour.u.mHint' },
+    { el: '#slot-hint', text: 'tour.u.mHint', title: 'tour.u.mTitle' },
     { el: first('#slot-list .slot:not(.empty-slot)'), text: 'tour.u.mSlot' },
     { el: first('#slot-list [data-pedit]'), text: 'tour.u.mEdit' },
     { el: first('#slot-list [data-pleave]'), text: 'tour.u.mLeave' },

@@ -28,7 +28,7 @@ const state = {
   pickedDate: '',
   selectedPatient: null,
   patients: [],
-  unitName: '', // ⚙️ 管理で設定するユニット・部屋の名前
+  unitName: '', // ユニットの名前（前の版で ⚙️ 管理から変えた名前があれば、それ。なければ units.json の名前）
   neighborUnit: '', // 夜勤で見る、となりのユニットのID
   units: [], // 全ユニットの名前（ユニットえらびの一覧と同じもの）
   me: null, // ログイン中のアカウント
@@ -1040,10 +1040,6 @@ async function refresh() {
     else if (state.view === 'cal') await loadCalendar();
     else if (state.view === 'manage') {
       renderSlots();
-      const f = $('#unit-form');
-      if (!f.contains(document.activeElement)) {
-        f.unitName.value = state.unitName;
-      }
     }
     else await loadTrash();
   } catch (e) {
@@ -1317,18 +1313,6 @@ $('#note-form').addEventListener('click', (e) => {
 });
 
 // 利用者の管理
-$('#unit-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try {
-    const f = e.target;
-    const saved = await api('settings', { method: 'PUT', body: { unitName: f.unitName.value } });
-    f.unitName.value = saved.unitName;
-    toast(t('toast.saved'));
-    refresh();
-  } catch (err) {
-    toast(err.message);
-  }
-});
 $('#slot-list').addEventListener('click', async (e) => {
   const add = e.target.closest('[data-padd]');
   const edit = e.target.closest('[data-pedit]');

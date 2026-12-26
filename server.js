@@ -342,7 +342,6 @@ async function handleApi(req, res, url, unit, apiPath) {
   // ほかのユニットが書きたす記録：書いた人は自動でそのユニットの名前（例：かきの木）
   if (perms.addOnly && parts[1] === 'notes') body.author = me.name;
   // ユニットの「となりのユニット」は、ケアマネジャーが決めた夜勤のペア（ユニットの画面からは変えない）
-  if (resource === 'settings' && method === 'PUT') delete body.neighborUnit;
   const result = store.handle(method, apiPath, url.searchParams, body, { by: me.id, byName: me.name });
   if (resource === 'settings') return sendJson(res, 200, { ...result, neighborUnit: archive.pairOf(unit.id), pairFixed: true });
   return sendJson(res, 200, result);

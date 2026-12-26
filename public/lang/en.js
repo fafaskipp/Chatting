@@ -215,10 +215,6 @@
   'summary.importantHeading': '⭐ Important notes ({n})',
   'summary.importantNone': 'No important notes.',
 
-  'unit.title': '🏠 Unit / room name',
-  'unit.hint': 'This name appears at the very top of the screen. Change it for each unit or room.',
-  'unit.name': 'Name',
-  'unit.namePh': 'e.g. Sakura Unit, 2nd floor east',
   'btn.home': 'Back to unit selection',
   'btn.hide': "Remove from trash",
   'note.confirmHide': "Remove this note from the trash?\nIt cannot come back to this unit's screen.\n(The note is kept and the care manager can still see it)",
@@ -441,7 +437,6 @@
   'tour.u.sumPerson': 'Choose a resident to see only their summary.',
   'tour.u.sumBody': "Counts per type and ⭐ important, near-miss, and accident notes are summarized here.",
   'tour.u.mTitle': '⚙️ Settings screen',
-  'tour.u.mUnit': 'Set the unit name and the “neighboring unit” for night shifts.',
   'tour.u.mHint': 'Up to 10 residents can be registered.',
   'tour.u.mSlot': 'One slot per resident.',
   'tour.u.mEdit': '✏️ Edit: change name, furigana, room, memo.',

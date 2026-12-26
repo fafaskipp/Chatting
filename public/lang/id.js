@@ -216,10 +216,6 @@
   'summary.importantHeading': '⭐ Catatan penting ({n})',
   'summary.importantNone': 'Tidak ada catatan penting.',
 
-  'unit.title': '🏠 Nama unit / ruangan',
-  'unit.hint': 'Nama ini tampil di bagian paling atas layar. Ubah sesuai unit atau ruangan Anda.',
-  'unit.name': 'Nama',
-  'unit.namePh': 'Contoh: Unit Sakura, Lantai 2 Timur',
   'btn.home': 'Kembali ke pilihan unit',
   'btn.hide': "Keluarkan dari tempat sampah",
   'note.confirmHide': "Keluarkan catatan ini dari tempat sampah?\nTidak bisa kembali ke layar unit ini.\n(Catatan tetap tersimpan dan bisa dilihat care manager)",
@@ -442,7 +438,6 @@
   'tour.u.sumPerson': 'Pilih penghuni untuk melihat rangkuman orang itu saja.',
   'tour.u.sumBody': "Jumlah per jenis serta catatan ⭐ penting, nyaris celaka, dan kecelakaan dirangkum di sini.",
   'tour.u.mTitle': '⚙️ Layar kelola',
-  'tour.u.mUnit': 'Atur nama unit dan “unit sebelah” yang dilihat saat shift malam.',
   'tour.u.mHint': 'Bisa mendaftarkan sampai 10 penghuni.',
   'tour.u.mSlot': 'Satu slot untuk tiap penghuni.',
   'tour.u.mEdit': '✏️ Ubah: perbaiki nama, furigana, kamar, memo.',
